@@ -1,0 +1,7 @@
+# Copy to $WOHNUNGSAKTE_DATA/profile.yaml (default ~/work/wohnungsakte-data/profile.yaml)
+# and fill in your own values. Example values below are made up.
+purchase_date: 2025-11-15
+rental_start: 2025-12-01
+vat_option: false          # true is not supported (see SPEC.md)
+employed_years: [2025, 2026]
+children_birth_years: [2026]

@@ -1,0 +1,111 @@
+# Checkliste for the E1/E1b of a private rental-flat owner.
+#
+# id          unique, stable (uploads will be matched to it)
+# title       German, shown in the UI
+# why         German, one line: what it is needed for
+# when        all listed facts must match the profile for this year (see wohnungsakte/checkliste.py)
+# kind        permanent = upload once, counts for every year; yearly = new document each tax year
+# optional    true = only if it applies to you (the user can mark it "trifft nicht zu")
+# source      official source URL. TODO: verify each one and add a short quote.
+# valid_from / valid_to   optional, tax years
+
+- id: formular_e1
+  title: Einkommensteuererklärung (E1)
+  why: Hauptformular, Pflicht bei Einkünften aus Vermietung neben dem Gehalt über 730 €
+  when: {rented: true}
+  kind: yearly
+  source: https://www.oesterreich.gv.at/de/themen/arbeit_beruf_und_pension/arbeitnehmerveranlagung/Seite.340000.html
+
+- id: beilage_e1b
+  title: Beilage E1b (Vermietung und Verpachtung)
+  why: Einnahmen und Werbungskosten der Wohnung, eine Beilage pro Objekt
+  when: {rented: true}
+  kind: yearly
+  source: https://www.oesterreich.gv.at/de/formsearch/form/120
+
+- id: lohnzettel
+  title: Lohnzettel (L16) vom Arbeitgeber
+  why: Liegt dem Finanzamt elektronisch vor, zur Kontrolle der Bezüge
+  when: {employed: true}
+  kind: yearly
+  source: https://www.oesterreich.gv.at/de/themen/arbeit_beruf_und_pension/arbeitnehmerveranlagung/Seite.340000.html
+
+- id: beilage_l1k
+  title: Beilage L1k bzw. L1k-bF (Familienbonus Plus), je Kind
+  why: Familienbonus Plus beantragen. L1k-bF bei besonderen Verhältnissen im Jahr, bitte prüfen
+  when: {has_children: true}
+  kind: yearly
+  source: https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/steuertarif-steuerabsetzbetraege/familienbonus-plus.html
+
+- id: kaufvertrag
+  title: Kaufvertrag
+  why: Kaufpreis und Grund-/Gebäudeaufteilung, Basis der AfA
+  when: {rented: true}
+  kind: permanent
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: kaufnebenkosten
+  title: Belege Kaufnebenkosten (Notar/Treuhand, Grundbucheintragung, Grunderwerbsteuer, Makler)
+  why: Erhöhen die Anschaffungskosten und damit die AfA-Basis (Gebäudeanteil)
+  when: {rented: true}
+  kind: permanent
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: mietvertrag
+  title: Mietvertrag
+  why: Mietbeginn, Miethöhe, weiterverrechnete Betriebskosten
+  when: {rented: true}
+  kind: permanent
+  source: https://www.oesterreich.gv.at/de/formsearch/form/120
+
+- id: grundsteuerbescheid
+  title: Grundsteuerbescheid
+  why: Grundsteuer ist Werbungskosten
+  when: {rented: true}
+  kind: permanent
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: mieteingaenge
+  title: Kontoauszüge mit den Mieteingängen
+  why: Einnahmen des Jahres (Zuflussprinzip)
+  when: {rented: true}
+  kind: yearly
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: hv_vorschreibungen
+  title: Vorschreibungen der Hausverwaltung
+  why: Betriebskosten und Rücklage. Rücklage meist erst bei Verwendung absetzbar, bitte prüfen
+  when: {rented: true}
+  kind: yearly
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: betriebskostenabrechnung
+  title: Betriebskostenabrechnung der Hausverwaltung
+  why: Tatsächliche Kosten des Jahres, Nachzahlung oder Gutschrift
+  when: {rented: true}
+  kind: yearly
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: versicherung
+  title: Versicherungspolizze bzw. Prämienvorschreibung (Wohnung)
+  why: Versicherungsprämien sind Werbungskosten
+  when: {rented: true}
+  kind: yearly
+  optional: true
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: reparaturen
+  title: Rechnungen für Reparaturen und Instandhaltung
+  why: Werbungskosten. Instandsetzung ggf. auf mehrere Jahre verteilt, bitte prüfen
+  when: {rented: true}
+  kind: yearly
+  optional: true
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: prognoserechnung
+  title: Prognoserechnung (Totalüberschuss)
+  why: Nur auf Anforderung des Finanzamts, typisch bei Verlust in den ersten Jahren
+  when: {rented: true}
+  kind: permanent
+  optional: true
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block content %}
+  {% if missing %}
+    <p>Kein Profil gefunden. Lege <code>{{ missing }}</code> an (Vorlage: <code>profile.example.yaml</code>).</p>
+  {% else %}
+    <h2>Checkliste Steuerjahr {{ year }}</h2>
+    <p><a href="?year={{ year - 1 }}">← {{ year - 1 }}</a> · <a href="?year={{ year + 1 }}">{{ year + 1 }} →</a>
+       · <strong>{{ done|length }} / {{ items|length }}</strong> erledigt</p>
+    <ul>
+      {% for i in items %}
+        <li>
+          {% if i.id in done %}<span class="done">✓</span>{% else %}○{% endif %}
+          <strong>{{ i.title }}</strong>{% if i.optional %} <small>(falls zutreffend)</small>{% endif %}
+          {% if i.kind == "permanent" %}<small>· einmalig</small>{% endif %}<br>
+          {{ i.why }} <small><a href="{{ i.source }}">Quelle</a></small>
+        </li>
+      {% endfor %}
+    </ul>
+
+    <div class="box">
+      <h3>Dokument hinzufügen</h3>
+      <p class="muted">Alle Seiten <em>eines</em> Dokuments auf einmal auswählen oder fotografieren, in der richtigen Reihenfolge.</p>
+      <form action="/upload" method="post" enctype="multipart/form-data">
+        <input type="file" name="pages" accept="image/*" multiple required>
+        <label>Steuerjahr <input type="number" name="year" value="{{ year }}" style="width:6rem"></label>
+        <button>Hochladen und prüfen</button>
+      </form>
+    </div>
+
+    {% if docs %}
+      <h3>Dokumente</h3>
+      <ul>
+        {% for d in docs %}
+          <li><a href="/documents/{{ d.id }}">#{{ d.id }}</a>
+            {{ titles.get(d.item_id, d.item_id or "—") }} · {{ d.year }} · {{ d.pages }} S.
+            · <strong>{{ {"processing": "in Arbeit", "error": "Fehler", "retake": "neu fotografieren",
+                          "review": "bitte prüfen", "confirmed": "bestätigt", "rejected": "verworfen"}[d.status] }}</strong>
+          </li>
+        {% endfor %}
+      </ul>
+    {% endif %}
+  {% endif %}
+{% endblock %}

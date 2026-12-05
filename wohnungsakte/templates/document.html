@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Dokument #{{ d.id }} <small>· Steuerjahr {{ d.year }} · {{ d.pages }} Seiten</small></h2>
+
+  <div class="pages">
+    {% for n in range(d.pages) %}
+      <a href="/documents/{{ d.id }}/pages/{{ n }}" target="_blank"><img src="/documents/{{ d.id }}/pages/{{ n }}" alt="Seite {{ n + 1 }}"></a>
+    {% endfor %}
+  </div>
+
+  <div class="box">
+    {% if d.status == "review" %}
+      <p><strong>Vorschlag:</strong> {{ options.get(d.item_id, "Sonstiges") }}<br>
+         <span class="muted">{{ d.note }}</span></p>
+      <form action="/documents/{{ d.id }}/review" method="post">
+        <select name="item_id">
+          {% for id, title in options.items() %}
+            <option value="{{ id }}" {% if id == d.item_id %}selected{% endif %}>{{ title }}</option>
+          {% endfor %}
+          <option value="sonstiges" {% if d.item_id == "sonstiges" %}selected{% endif %}>Sonstiges</option>
+        </select>
+        <button name="action" value="confirm">Bestätigen</button>
+        <button name="action" value="reject">Verwerfen</button>
+      </form>
+    {% elif d.status == "retake" %}
+      <p><strong>Bitte neu fotografieren:</strong> {{ d.note }}</p>
+      <p><a href="/">Zurück und erneut hochladen</a></p>
+    {% elif d.status == "error" %}
+      <p><strong>Fehler:</strong> {{ d.note }}</p>
+      <form action="/documents/{{ d.id }}/retry" method="post"><button>Nochmal versuchen</button></form>
+    {% else %}
+      <p>Status: <strong>{{ d.status }}</strong>{% if d.item_id %} · {{ options.get(d.item_id, "Sonstiges") }}{% endif %}</p>
+    {% endif %}
+  </div>
+{% endblock %}
