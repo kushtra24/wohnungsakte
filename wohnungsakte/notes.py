@@ -30,7 +30,12 @@ def attachment_text(name: str, data: bytes) -> str:
         msg = email.message_from_bytes(data, policy=email.policy.default)
         body = msg.get_body(preferencelist=("plain", "html"))
         head = "\n".join(f"{h}: {msg[h]}" for h in ("From", "To", "Date", "Subject") if msg[h])
-        return f"{head}\n\n{body.get_content() if body else ''}"
+        out = f"{head}\n\n{body.get_content() if body else ''}"
+        for part in msg.iter_attachments():  # e.g. the PDF invoice in a Hausverwaltung mail
+            fname = part.get_filename() or ""
+            if fname.lower().endswith((*TEXT_TYPES, *MODEL_TYPES)):
+                out += f"\n\n[Anhang der E-Mail: {fname}]\n{attachment_text(fname, part.get_payload(decode=True))}"
+        return out
     if ext in MODEL_TYPES:
         return llm.transcribe(data)
     raise ValueError(f"Dateityp {ext or '(ohne Endung)'} wird nicht unterstützt. Erlaubt: {ACCEPT}")

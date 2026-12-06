@@ -180,3 +180,17 @@ def test_values_can_be_read_later_for_a_document_confirmed_without_them(env, mon
     assert store.get(db, doc)["fields_status"] == "review" and not intake.can_read_values(store.get(db, doc))
     intake.resume(graph, db, doc, {"values": {}})
     assert store.get(db, doc)["fields_status"] == "confirmed"
+
+
+def test_tax_year_of_a_document_can_be_changed(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("WOHNUNGSAKTE_DATA", str(tmp_path))
+    from wohnungsakte import app as app_mod
+
+    monkeypatch.setattr(app_mod, "db", store.connect())
+    doc = store.add_document(app_mod.db, 2025, [b"p1"])
+    client = TestClient(app_mod.app)
+    assert client.post(f"/documents/{doc}/year", data={"year": 2026}, follow_redirects=False).status_code == 303
+    assert store.get(app_mod.db, doc)["year"] == 2026
+    assert client.post(f"/documents/{doc}/year", data={"year": 26}).status_code == 400

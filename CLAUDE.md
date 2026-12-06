@@ -10,6 +10,7 @@ it holds the scope and the decisions.
   (`0.0.0.0` so the phone can reach it on the local Wi-Fi)
 - Run the eval (sends the labelled real photos to Gemini; only the user runs it on real data):
   `uv run --env-file .env python -m wohnungsakte.evaluation [--model gemini-...]`
+- Import labelled photos / an .eml folder (the user runs it on real data): `uv run --env-file .env python -m wohnungsakte.importer --photos [--year Y] | --emails DIR`
 - Index documents/notes added before the chat search existed: `uv run --env-file .env python -m wohnungsakte.rag --backfill`
 
 ## Layout
@@ -35,6 +36,8 @@ it holds the scope and the decisions.
     `rules/quellen.yaml`) → DeepSeek (`DEEP_SEEK_API_KEY`, no web search) → Gemini. `ANSWER_ORDER` overrides;
     on failure it falls through and the label under the answer says why
   - Documents hold photos or PDFs (`store.page_path` finds `<n>.*`); PDFs go to Gemini as they are
+  - `importer.py`: labelled photo groups → documents through the intake (label = confirmed type);
+    .eml folder → notes in one conversation; both skip what was imported before (`source` columns)
   - `evaluation.py`: labels (`/labels` page) + eval runner, results in `<data>/eval/results/`
   - `app.py`: FastAPI routes, `templates/`
 - Tests never call a real API: `tests/conftest.py` clears the keys, fakes `llm.transcribe`/`llm.embed`

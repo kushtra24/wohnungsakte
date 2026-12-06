@@ -194,6 +194,15 @@ def thumb(name: str):
     return FileResponse(t)
 
 
+@app.post("/documents/{doc_id}/year")
+def change_year(doc_id: int, year: int = Form(...)):
+    _doc(doc_id)
+    if not 2000 <= year <= 2100:
+        raise HTTPException(400, "Steuerjahr zwischen 2000 und 2100")
+    store.update(db, doc_id, year=year)  # only the label: no model call, nothing read again
+    return RedirectResponse(f"/documents/{doc_id}", status_code=303)
+
+
 @app.post("/documents/{doc_id}/read-values")
 def read_values(doc_id: int):
     if not intake.can_read_values(_doc(doc_id)):

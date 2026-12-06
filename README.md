@@ -92,6 +92,13 @@ on this computer only.
 
    Results go to `<data>/eval/results/`.
 
+Bring existing paperwork in at once (running it again skips what is already there):
+
+```bash
+uv run --env-file .env python -m wohnungsakte.importer --photos   # all photo groups labelled at /labels
+uv run --env-file .env python -m wohnungsakte.importer --emails ~/mails       # all .eml files in a folder
+```
+
 Documents and notes added before the chat search existed can be indexed once with:
 
 ```bash

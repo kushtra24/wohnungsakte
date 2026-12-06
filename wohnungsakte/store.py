@@ -45,9 +45,11 @@ def connect() -> sqlite3.Connection:
     for table, col in (("documents", "fields TEXT"),          # JSON list of {name, value, page, quote}
                        ("documents", "fields_status TEXT"),   # NULL (none) | review | confirmed | error
                        ("documents", "text TEXT"),            # full transcription, for the chat search
+                       ("documents", "source TEXT"),          # where an imported document came from (no double import)
                        ("messages", "document_id INTEGER"),   # attachment sent to intake
                        ("messages", "model TEXT"),            # which model wrote an assistant answer
-                       ("messages", "conversation_id INTEGER")):
+                       ("messages", "conversation_id INTEGER"),
+                       ("messages", "source TEXT")):         # imported file (hash), no double import
         try:
             db.execute(f"ALTER TABLE {table} ADD COLUMN {col}")
         except sqlite3.OperationalError:

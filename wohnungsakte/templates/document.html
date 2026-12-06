@@ -1,6 +1,11 @@
 {% extends "base.html" %}
 {% block content %}
-  <h2>Dokument #{{ d.id }} <small>· Steuerjahr {{ d.year }} · {{ d.pages }} Seiten</small></h2>
+  <h2>Dokument #{{ d.id }} <small>· {{ d.pages }} Seiten</small></h2>
+  <form action="/documents/{{ d.id }}/year" method="post">
+    <label>Steuerjahr <input type="number" name="year" value="{{ d.year }}" min="2000" max="2100" style="width:6rem"></label>
+    <button>Ändern</button>
+    <small class="muted">Für jährliche Unterlagen (z.B. Betriebskostenabrechnung, Lohnzettel) das Jahr, für das sie gelten.</small>
+  </form>
 
   <div class="pages">
     {% for n in range(d.pages) %}
