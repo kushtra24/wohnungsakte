@@ -1,0 +1,56 @@
+from datetime import date
+from decimal import Decimal as D
+
+import pytest
+
+from wohnungsakte import afa
+
+R = afa.load_rules()
+
+
+@pytest.mark.parametrize("s, want", [
+    ("250.000,-", D("250000")), ("EUR 1.234,56", D("1234.56")), ("1234.56", D("1234.56")),
+    ("250.000", D("250000")), ("8750", D("8750")), ("", None), (None, None),
+])
+def test_parse_eur(s, want):
+    assert afa.parse_eur(s) == want
+
+
+def test_land_share():
+    assert afa.land_share(R, large_municipality=False, building_units=50) == D("0.2")
+    assert afa.land_share(R, large_municipality=True, building_units=10) == D("0.4")
+    assert afa.land_share(R, large_municipality=True, building_units=11) == D("0.3")
+    assert afa.land_share(R, large_municipality=True, building_units=11, override=0.25) == D("0.25")
+
+
+# Made-up purchase: 250.000 price, 3,5 % GrESt, 1,1 % Eintragung, notary, agent.
+COSTS = {"grunderwerbsteuer": D("8750"), "eintragungsgebuehr": D("2750"), "notar": D("3000"), "makler": D("9000")}
+
+
+def test_basis():
+    b = afa.basis(D("250000"), COSTS, D("0.4"))
+    assert b == {"total": D("273500"), "land": D("109400.00"), "building": D("164100.00")}
+
+
+def test_basis_without_furniture():
+    assert afa.basis(D("250000"), {}, D("0.4"), furniture=D("10000"))["total"] == D("240000")
+
+
+def test_accelerated_after_june_2020():
+    s = afa.schedule(R, D("164100"), date(2025, 11, 15), first_year=2025, years=range(2025, 2029))
+    assert s == {2025: D("7384.50"), 2026: D("4923.00"), 2027: D("2461.50"), 2028: D("2461.50")}
+
+
+def test_regular_before_july_2020():
+    s = afa.schedule(R, D("100000"), date(2019, 5, 1), first_year=2019, years=range(2019, 2021))
+    assert s == {2019: D("1500.00"), 2020: D("1500.00")}
+
+
+def test_before_rental_start_is_zero():
+    assert afa.schedule(R, D("100000"), date(2025, 11, 1), first_year=2026, years=range(2025, 2027)) == {
+        2025: D(0), 2026: D("4500.00")}
+
+
+def test_never_more_than_building_value():
+    s = afa.schedule(R, D("1000"), date(2019, 1, 1), first_year=2019, years=range(2019, 2090))
+    assert sum(s.values()) == D("1000")

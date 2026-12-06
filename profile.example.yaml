@@ -5,3 +5,7 @@ rental_start: 2025-12-01
 vat_option: false          # true is not supported (see SPEC.md)
 employed_years: [2025, 2026]
 children_birth_years: [2026]
+# Land share (Grundanteil) for the AfA:
+large_municipality: true   # >= 100.000 inhabitants (e.g. Wien, Graz, Linz, Salzburg, Innsbruck) or Ø building land >= 400 €/m²
+building_units: 24         # all residential + business units in the building
+# land_share_override: 0.25  # only with an expert valuation (Gutachten)

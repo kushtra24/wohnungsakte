@@ -2,12 +2,17 @@
 
     check_quality ──bad──> retake (END)
          │ok
-    classify ──> review (pauses with interrupt() until the user confirms) ──> save (END)
+    transcribe (full text, indexed for the chat search)
+         │
+    classify ──> review_type (pause: user confirms the type)
+                     │confirmed, and the type has values to read
+                 extract ──> review_fields (pause: user checks every value) ──> END
 
-The pause is persisted by the SQLite checkpointer, so a review survives an app restart.
+The pauses are persisted by the SQLite checkpointer, so a review survives an app restart.
 thread_id = document id.
 """
 
+import json
 import sqlite3
 from typing import TypedDict
 
@@ -15,8 +20,21 @@ from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
-from . import llm, store
+from . import afa, llm, rag, store
 from .checkliste import load_rules
+
+# Values to read per document type: name -> description for the model (German, like the documents).
+EXTRACT = {
+    "kaufvertrag": {
+        "kaufpreis": "Kaufpreis in EUR",
+        "vertragsdatum": "Datum des Kaufvertrags",
+        "inventar": "Im Kaufpreis enthaltener Betrag für Inventar oder Möbel in EUR, nur wenn ausdrücklich genannt",
+    },
+    "kaufnebenkosten": {
+        name: f"{title}: zu zahlender Betrag in EUR (brutto)"
+        for name, title in afa.load_rules()["capitalised_costs"].items()
+    },
+}
 
 
 class State(TypedDict, total=False):
@@ -24,11 +42,21 @@ class State(TypedDict, total=False):
     suggestion: str
     confidence: float
     reason: str
+    item_id: str
 
 
 def _images(doc_id: int, db) -> list[bytes]:
     n = store.get(db, doc_id)["pages"]
     return [store.page_path(doc_id, i).read_bytes() for i in range(n)]
+
+
+def transcribe_document(db, doc_id: int) -> str:
+    """Transcribe every file of a document and store the text (also used by the backfill)."""
+    files = _images(doc_id, db)
+    text = "\n\n".join(f"--- Datei {i + 1} ---\n{llm.transcribe(f)}" if len(files) > 1 else llm.transcribe(f)
+                       for i, f in enumerate(files))
+    store.update(db, doc_id, text=text)
+    return text
 
 
 def build(db: sqlite3.Connection, checkpoints: sqlite3.Connection):
@@ -38,7 +66,14 @@ def build(db: sqlite3.Connection, checkpoints: sqlite3.Connection):
         if bad:
             store.update(db, s["doc_id"], status="retake", note=" ".join(bad))
             return Command(goto=END)
-        return Command(goto="classify")
+        return Command(goto="transcribe")
+
+    def transcribe(s: State):
+        # Full text once, so the chat can search it later (cheap model, see llm.py).
+        # A document sent in the chat already has its text: reuse it instead of transcribing again.
+        text = store.get(db, s["doc_id"])["text"] or transcribe_document(db, s["doc_id"])
+        rag.index(db, "doc", s["doc_id"], text)
+        return {}
 
     def classify(s: State):
         options = {r.id: r.title for r in load_rules()}
@@ -46,22 +81,45 @@ def build(db: sqlite3.Connection, checkpoints: sqlite3.Connection):
         store.update(db, s["doc_id"], status="review", item_id=c.item_id, note=c.reason)
         return {"suggestion": c.item_id, "confidence": c.confidence, "reason": c.reason}
 
-    def review(s: State):
-        # Pauses here. Resumed with {"accept": bool, "item_id": str} from the review page.
+    def review_type(s: State):
+        # Pause. Resumed with {"accept": bool, "item_id": str} from the review page.
         answer = interrupt({"suggestion": s["suggestion"], "reason": s["reason"]})
-        if answer["accept"]:
-            store.update(db, s["doc_id"], status="confirmed", item_id=answer["item_id"])
-        else:
+        if not answer["accept"]:
             store.update(db, s["doc_id"], status="rejected")
+            return Command(goto=END)
+        store.update(db, s["doc_id"], status="confirmed", item_id=answer["item_id"])
+        return Command(update={"item_id": answer["item_id"]},
+                       goto="extract" if answer["item_id"] in EXTRACT else END)
+
+    def extract(s: State):
+        found = llm.extract(_images(s["doc_id"], db), EXTRACT[s["item_id"]])
+        store.update(db, s["doc_id"], fields=json.dumps([f.model_dump() for f in found], ensure_ascii=False),
+                     fields_status="review")
+        return {}
+
+    def review_fields(s: State):
+        # Pause. Resumed with {"values": {name: value}} as checked/corrected by the user.
+        # (Wrapped: LangGraph ignores an empty dict as resume value.)
+        values = interrupt({"doc_id": s["doc_id"]})["values"]
+        fields = json.loads(store.get(db, s["doc_id"])["fields"])
+        for f in fields:
+            if values.get(f["name"], f["value"]) != f["value"]:
+                f["value"], f["corrected"] = values[f["name"]], True
+        store.update(db, s["doc_id"], fields=json.dumps(fields, ensure_ascii=False), fields_status="confirmed")
         return {}
 
     g = StateGraph(State)
-    g.add_node("check_quality", check_quality, destinations=("classify", END))
+    g.add_node("check_quality", check_quality, destinations=("transcribe", END))
+    g.add_node("transcribe", transcribe)
     g.add_node("classify", classify)
-    g.add_node("review", review)
+    g.add_node("review_type", review_type, destinations=("extract", END))
+    g.add_node("extract", extract)
+    g.add_node("review_fields", review_fields)
     g.add_edge(START, "check_quality")
-    g.add_edge("classify", "review")
-    g.add_edge("review", END)
+    g.add_edge("transcribe", "classify")
+    g.add_edge("classify", "review_type")
+    g.add_edge("extract", "review_fields")
+    g.add_edge("review_fields", END)
     return g.compile(checkpointer=SqliteSaver(checkpoints))
 
 
@@ -69,13 +127,32 @@ def _config(doc_id: int) -> dict:
     return {"configurable": {"thread_id": str(doc_id)}}
 
 
-def start(graph, db, doc_id: int, retry: bool = False) -> None:
-    """Run until the review pause (or retake). retry=True continues a run that failed midway."""
+def _run(graph, db, doc_id: int, payload) -> None:
     try:
-        graph.invoke(None if retry else {"doc_id": doc_id}, _config(doc_id))
-    except Exception as e:  # model/API error: keep the document, let the user retry
-        store.update(db, doc_id, status="error", note=f"Fehler bei der Verarbeitung: {e}")
+        graph.invoke(payload, _config(doc_id))
+    except Exception as e:  # model/API error: keep everything so far, let the user retry
+        d = store.get(db, doc_id)
+        if d["status"] == "confirmed":  # failed while reading values; the type stays confirmed
+            store.update(db, doc_id, fields_status="error", note=f"Fehler beim Auslesen: {e}")
+        else:
+            store.update(db, doc_id, status="error", note=f"Fehler bei der Verarbeitung: {e}")
 
 
-def resume(graph, doc_id: int, accept: bool, item_id: str) -> None:
-    graph.invoke(Command(resume={"accept": accept, "item_id": item_id}), _config(doc_id))
+def start(graph, db, doc_id: int, retry: bool = False) -> None:
+    """Run until the next pause. retry=True continues a run that failed midway."""
+    _run(graph, db, doc_id, None if retry else {"doc_id": doc_id})
+
+
+def resume(graph, db, doc_id: int, answer: dict) -> None:
+    _run(graph, db, doc_id, Command(resume=answer))
+
+
+def can_read_values(d) -> bool:
+    """Confirmed before its type had values to read (or before extraction existed): no values yet."""
+    return d["status"] == "confirmed" and d["item_id"] in EXTRACT and d["fields_status"] is None
+
+
+def read_values(graph, db, doc_id: int) -> None:
+    """Restart the flow at extract; it then pauses for the value review like a new upload."""
+    item_id = store.get(db, doc_id)["item_id"]
+    _run(graph, db, doc_id, Command(goto="extract", update={"doc_id": doc_id, "item_id": item_id}))

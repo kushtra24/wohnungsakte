@@ -16,6 +16,10 @@ class Profile(BaseModel):
     vat_option: bool = False
     employed_years: list[int] = []
     children_birth_years: list[int] = []
+    # for the land share (Grundanteil) of the AfA
+    large_municipality: bool | None = None  # >= 100.000 inhabitants or Ø building land >= 400 €/m²
+    building_units: int | None = None  # residential + business units in the whole building
+    land_share_override: float | None = None  # only with an expert valuation (Gutachten)
 
 
 class Item(BaseModel):

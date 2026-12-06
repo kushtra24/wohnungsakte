@@ -1,0 +1,15 @@
+# Websites the chat may search for general questions about Austrian law (Claude web search only
+# searches these; Gemini's Google search can't be limited, so its prompt asks for them).
+# Plain host names; subdomains are included (bmf.gv.at covers findok.bmf.gv.at).
+domains:
+  - ris.bka.gv.at            # Rechtsinformationssystem: Gesetze (MRG, EStG, WEG), Urteile
+  - oesterreich.gv.at        # Behördenwegweiser
+  - bmf.gv.at                # Finanzministerium, Steuerbuch, Findok (EStR)
+  - usp.gv.at                # Unternehmensserviceportal
+  - bmj.gv.at                # Justizministerium (Mietrecht)
+  - statistik.at             # Verbraucherpreisindex (Wertsicherung)
+  - wien.gv.at               # Wohnen in Wien, Richtwerte
+  - arbeiterkammer.at        # Mietrecht-Ratgeber
+  - wko.at                   # Wirtschaftskammer
+  - mietervereinigung.at
+  - help.gv.at

@@ -21,7 +21,7 @@
       <h3>Dokument hinzufügen</h3>
       <p class="muted">Alle Seiten <em>eines</em> Dokuments auf einmal auswählen oder fotografieren, in der richtigen Reihenfolge.</p>
       <form action="/upload" method="post" enctype="multipart/form-data">
-        <input type="file" name="pages" accept="image/*" multiple required>
+        <input type="file" name="pages" accept="image/*,application/pdf" multiple required>
         <label>Steuerjahr <input type="number" name="year" value="{{ year }}" style="width:6rem"></label>
         <button>Hochladen und prüfen</button>
       </form>

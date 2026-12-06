@@ -1,0 +1,31 @@
+# AfA (depreciation) of a rented residential flat, private rental income (§ 16 Abs. 1 Z 8 EStG).
+# TODO: read each source and add a short quote; have a Steuerberater review once.
+
+rate:
+  value: 0.015
+  why: AfA-Satz für zu Wohnzwecken überlassene Gebäude (1,5 % pro Jahr), § 16 Abs. 1 Z 8 lit d EStG
+  source: https://www.bmf.gv.at/steuern/immobilien-grundstuecke/vermietung-verpachtung/absetzung-fuer-abnutzung-bei-vuv.html
+
+accelerated:
+  acquired_after: 2020-06-30
+  factors: [3, 2]   # first AfA year 3x (4,5 %), second 2x (3 %), then 1x
+  why: Beschleunigte AfA für Gebäude, die nach dem 30.6.2020 angeschafft wurden; Halbjahres-AfA ist dabei nicht anzuwenden (§ 16 Abs. 1 Z 8 lit e EStG)
+  source: https://www.bmf.gv.at/steuern/immobilien-grundstuecke/vermietung-verpachtung/absetzung-fuer-abnutzung-bei-vuv.html
+
+land_share:
+  small_municipality: 0.20          # < 100.000 Einwohner and Ø Baulandpreis < 400 €/m²
+  large_municipality_up_to_10_units: 0.40
+  large_municipality_over_10_units: 0.30
+  why: Grund und Boden wird nicht abgeschrieben. Pauschaler Grundanteil laut Grundanteilverordnung 2016 (BGBl. II Nr. 99/2016); Abweichung nur mit Gutachten
+  source: https://www.bmf.gv.at/steuern/immobilien-grundstuecke/vermietung-verpachtung/absetzung-fuer-abnutzung-bei-vuv.html  # TODO: link the Verordnung on RIS
+
+# Purchase costs that are part of the Anschaffungskosten (and so split into land and building like the price).
+capitalised_costs:
+  grunderwerbsteuer: Grunderwerbsteuer
+  eintragungsgebuehr: Grundbuch-Eintragungsgebühr
+  notar: Notar- bzw. Vertragserrichtungskosten
+  treuhand: Treuhandabwicklung
+  makler: Maklerprovision
+  sonstige: Sonstige Anschaffungsnebenkosten
+capitalised_costs_why: Anschaffungsnebenkosten erhöhen die Anschaffungskosten und damit die AfA-Basis
+capitalised_costs_source: https://www.bmf.gv.at/steuern/immobilien-grundstuecke/vermietung-verpachtung/absetzung-fuer-abnutzung-bei-vuv.html

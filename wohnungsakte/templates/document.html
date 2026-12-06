@@ -4,7 +4,11 @@
 
   <div class="pages">
     {% for n in range(d.pages) %}
-      <a href="/documents/{{ d.id }}/pages/{{ n }}" target="_blank"><img src="/documents/{{ d.id }}/pages/{{ n }}" alt="Seite {{ n + 1 }}"></a>
+      {% if n in pdf_pages %}
+        <iframe src="/documents/{{ d.id }}/pages/{{ n }}" title="PDF {{ n + 1 }}" style="width:100%;height:28rem;border:1px solid #ccc"></iframe>
+      {% else %}
+        <a href="/documents/{{ d.id }}/pages/{{ n }}" target="_blank"><img src="/documents/{{ d.id }}/pages/{{ n }}" alt="Seite {{ n + 1 }}"></a>
+      {% endif %}
     {% endfor %}
   </div>
 
@@ -30,6 +34,39 @@
       <form action="/documents/{{ d.id }}/retry" method="post"><button>Nochmal versuchen</button></form>
     {% else %}
       <p>Status: <strong>{{ d.status }}</strong>{% if d.item_id %} · {{ options.get(d.item_id, "Sonstiges") }}{% endif %}</p>
+      {% if can_read_values %}
+        <p class="muted">Für diesen Dokumenttyp liest die App Werte aus (z.B. Kaufpreis), hier noch nicht geschehen.</p>
+        <form action="/documents/{{ d.id }}/read-values" method="post"><button>Werte auslesen</button></form>
+      {% endif %}
     {% endif %}
   </div>
+
+  {% if d.fields_status == "error" %}
+    <div class="box"><p><strong>Fehler beim Auslesen:</strong> {{ d.note }}</p>
+      <form action="/documents/{{ d.id }}/retry" method="post"><button>Nochmal versuchen</button></form></div>
+  {% elif fields %}
+    <div class="box">
+      <h3>Werte {% if d.fields_status == "review" %}prüfen{% else %}<span class="done">✓ bestätigt</span>{% endif %}</h3>
+      {% if d.fields_status == "review" %}
+        <p class="muted">Jeden Wert mit dem Zitat und der Seite vergleichen, falls nötig korrigieren. Leer lassen, wenn es den Wert im Dokument nicht gibt.</p>
+      {% endif %}
+      <form action="/documents/{{ d.id }}/fields" method="post">
+        {% for f in fields %}
+          <div class="field">
+            <label><strong>{{ field_labels.get(f.name, f.name) }}</strong><br>
+              <input name="f_{{ f.name }}" value="{{ f.value }}" {% if d.fields_status != "review" %}disabled{% endif %}>
+              {% if f.corrected %}<small>(korrigiert)</small>{% endif %}
+            </label>
+            {% if f.page %}
+              <div class="muted">Seite {% if pdf_pages %}{{ f.page }}{% else %}<a href="/documents/{{ d.id }}/pages/{{ [f.page - 1, d.pages - 1]|min }}" target="_blank">{{ f.page }}</a>{% endif %}: „{{ f.quote }}“</div>
+            {% else %}
+              <div class="muted">Nicht im Dokument gefunden.</div>
+            {% endif %}
+          </div>
+        {% endfor %}
+        {% if d.fields_status == "review" %}<button>Werte bestätigen</button>{% endif %}
+      </form>
+    </div>
+  {% endif %}
+  <style>.field { margin: .8rem 0; } .field input { width: 100%; max-width: 20rem; }</style>
 {% endblock %}

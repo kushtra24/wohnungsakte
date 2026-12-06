@@ -1,5 +1,6 @@
 """Documents and their page images, in the data folder (never in the repo)."""
 
+import json
 import os
 import sqlite3
 from datetime import datetime
@@ -27,24 +28,66 @@ def connect() -> sqlite3.Connection:
             item_id TEXT,            -- confirmed checklist item, or suggestion while in review
             note TEXT                -- LLM reason or quality problem, shown to the user
         )""")
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY,
+            created TEXT NOT NULL,
+            role TEXT NOT NULL,      -- user | assistant
+            text TEXT NOT NULL,      -- for attachments: the user's text plus the file's text
+            file TEXT                -- stored attachment name in <data>/notes/, if any
+        )""")
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS conversations (
+            id INTEGER PRIMARY KEY,
+            created TEXT NOT NULL,
+            title TEXT NOT NULL      -- start of the first message
+        )""")
+    for table, col in (("documents", "fields TEXT"),          # JSON list of {name, value, page, quote}
+                       ("documents", "fields_status TEXT"),   # NULL (none) | review | confirmed | error
+                       ("documents", "text TEXT"),            # full transcription, for the chat search
+                       ("messages", "document_id INTEGER"),   # attachment sent to intake
+                       ("messages", "model TEXT"),            # which model wrote an assistant answer
+                       ("messages", "conversation_id INTEGER")):
+        try:
+            db.execute(f"ALTER TABLE {table} ADD COLUMN {col}")
+        except sqlite3.OperationalError:
+            pass  # column exists
+    if db.execute("SELECT 1 FROM messages WHERE conversation_id IS NULL").fetchone():
+        # messages from before conversations existed become one conversation
+        c = new_conversation(db, "Bisheriger Chat")
+        db.execute("UPDATE messages SET conversation_id = ? WHERE conversation_id IS NULL", (c,))
+        db.commit()
+    from . import rag  # rag imports store, so import here
+    rag.create_tables(db)
     return db
 
 
+def file_ext(data: bytes) -> str:
+    """A document file is a photo or a PDF (one PDF file can hold many pages)."""
+    if data.startswith(b"%PDF"):
+        return ".pdf"
+    if data.startswith(b"\x89PNG"):
+        return ".png"
+    return ".jpg"
+
+
 def page_path(doc_id: int, n: int) -> Path:
-    return data_dir() / "documents" / str(doc_id) / f"{n}.jpg"
+    """The n-th uploaded file of a document, whatever its type."""
+    d = data_dir() / "documents" / str(doc_id)
+    return next(d.glob(f"{n}.*"), d / f"{n}.jpg")
 
 
-def add_document(db: sqlite3.Connection, year: int, images: list[bytes]) -> int:
-    """Store the original page images as uploaded."""
+def add_document(db: sqlite3.Connection, year: int, files: list[bytes]) -> int:
+    """Store the original files (photos or PDFs) as uploaded. `pages` counts files."""
     cur = db.execute(
         "INSERT INTO documents (year, created, pages) VALUES (?, ?, ?)",
-        (year, datetime.now().isoformat(timespec="seconds"), len(images)),
+        (year, datetime.now().isoformat(timespec="seconds"), len(files)),
     )
     doc_id = cur.lastrowid
-    for n, img in enumerate(images):
-        p = page_path(doc_id, n)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_bytes(img)
+    d = data_dir() / "documents" / str(doc_id)
+    d.mkdir(parents=True, exist_ok=True)
+    for n, data in enumerate(files):
+        (d / f"{n}{file_ext(data)}").write_bytes(data)
     db.commit()
     return doc_id
 
@@ -61,6 +104,68 @@ def get(db: sqlite3.Connection, doc_id: int) -> sqlite3.Row | None:
 
 def all_documents(db: sqlite3.Connection) -> list[sqlite3.Row]:
     return db.execute("SELECT * FROM documents ORDER BY id DESC").fetchall()
+
+
+def new_conversation(db: sqlite3.Connection, title: str) -> int:
+    title = " ".join(title.split())
+    cur = db.execute("INSERT INTO conversations (created, title) VALUES (?, ?)",
+                     (datetime.now().isoformat(timespec="seconds"), title[:80] + ("…" if len(title) > 80 else "")))
+    db.commit()
+    return cur.lastrowid
+
+
+def conversations(db: sqlite3.Connection) -> list[sqlite3.Row]:
+    """Newest activity first, with the time of the last message and the number of messages."""
+    return db.execute("""SELECT c.*, max(m.created) AS last, count(m.id) AS n FROM conversations c
+                         JOIN messages m ON m.conversation_id = c.id
+                         GROUP BY c.id ORDER BY last DESC""").fetchall()
+
+
+def search_messages(db: sqlite3.Connection, query: str, limit: int = 50) -> list[sqlite3.Row]:
+    """Questions and answers containing every word of the query, any case (also Ü/ü), newest first."""
+    # ponytail: scans all messages in Python (SQLite LIKE only folds ASCII); use FTS5 if it gets slow
+    words = query.casefold().split()
+    if not words:
+        return []
+    rows = db.execute("""SELECT m.*, c.title FROM messages m JOIN conversations c ON c.id = m.conversation_id
+                         ORDER BY m.id DESC""").fetchall()
+    return [r for r in rows if all(w in r["text"].casefold() for w in words)][:limit]
+
+
+def add_message(db: sqlite3.Connection, role: str, text: str, file: tuple[str, bytes] | None = None,
+                conversation_id: int | None = None) -> int:
+    cur = db.execute("INSERT INTO messages (created, role, text, conversation_id) VALUES (?, ?, ?, ?)",
+                     (datetime.now().isoformat(timespec="seconds"), role, text, conversation_id))
+    msg_id = cur.lastrowid
+    if file:
+        name = f"{msg_id}_{Path(file[0]).name}"  # Path().name drops any directory part
+        (data_dir() / "notes").mkdir(parents=True, exist_ok=True)
+        (data_dir() / "notes" / name).write_bytes(file[1])
+        db.execute("UPDATE messages SET file = ? WHERE id = ?", (name, msg_id))
+    db.commit()
+    return msg_id
+
+
+def db_has_file(db: sqlite3.Connection, name: str) -> bool:
+    """Only serve attachment names that are in the database (blocks path tricks)."""
+    return db.execute("SELECT 1 FROM messages WHERE file = ?", (name,)).fetchone() is not None
+
+
+def messages(db: sqlite3.Connection, conversation_id: int | None = None) -> list[sqlite3.Row]:
+    """All messages, or only those of one conversation."""
+    return db.execute("""SELECT m.*, d.status AS doc_status FROM messages m
+                         LEFT JOIN documents d ON d.id = m.document_id
+                         WHERE ? IS NULL OR m.conversation_id = ? ORDER BY m.id""",
+                      (conversation_id, conversation_id)).fetchall()
+
+
+def confirmed_fields(db: sqlite3.Connection, item_id: str) -> list[tuple[int, dict]]:
+    """[(doc_id, {name: field}), ...] of confirmed documents of one type with confirmed values."""
+    rows = db.execute(
+        "SELECT id, fields FROM documents WHERE status = 'confirmed' AND item_id = ? AND fields_status = 'confirmed'",
+        (item_id,),
+    ).fetchall()
+    return [(r["id"], {f["name"]: f for f in json.loads(r["fields"])}) for r in rows]
 
 
 def ticked(items: list[Item], docs: list, year: int) -> set[str]:

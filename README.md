@@ -1,0 +1,114 @@
+# Wohnungsakte
+
+A local-first assistant for a private person in Austria who owns and rents out a flat.
+It collects the paperwork (photos or PDFs), tells you which documents the income tax return
+(E1/E1b) needs, reads the important values out of them, calculates the AfA (depreciation), and
+answers questions about your documents and about Austrian rental and tax law, with sources.
+
+It prepares and organises. It does not replace a Steuerberater. Scope and decisions: [SPEC.md](SPEC.md).
+The UI is in German.
+
+## Features
+
+- **Checkliste:** your profile → the documents your return needs, each with why and an official source.
+- **Document intake:** upload photos from the phone or PDFs. A LangGraph flow checks the photo quality,
+  transcribes the text, suggests the document type and pauses until you confirm it. For the
+  Kaufvertrag and Kaufnebenkosten it reads the values (with page and quote), and you check each one.
+- **AfA:** depreciation basis and yearly AfA from your confirmed values. Plain Python, rules in
+  `rules/afa.yaml`; the model never calculates.
+- **Chat:** ask about your documents or add notes, e-mails (`.eml`), PDFs and photos. Answers combine
+  what your documents say with the general law (MRG, EStG, ...) and name their sources.
+- **Eval:** label your own photos and measure how well the model classifies them.
+
+## Install
+
+Needs Python 3.12+ and [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone <repo-url> wohnungsakte
+cd wohnungsakte
+uv sync
+```
+
+### API keys
+
+Create `.env` in the repo folder (it is git-ignored):
+
+```
+GOOGLE_API_KEY=...        # required: Gemini reads, transcribes, extracts and embeds documents
+CLAUDE_API_KEY=...        # optional: first choice for chat answers, web search on official sites
+DEEP_SEEK_API_KEY=...     # optional: chat answers if Claude fails or has no key
+```
+
+Chat answers try Claude, then DeepSeek, then Gemini. A model without a key is skipped. If one fails,
+the next one answers, and the label under the answer says why.
+
+Optional settings: `GEMINI_MODEL`, `ANTHROPIC_MODEL`, `DEEPSEEK_MODEL`, `ANSWER_ORDER`
+(e.g. `deepseek,gemini`), and `WOHNUNGSAKTE_DATA` (see below).
+
+### Data folder and profile
+
+Your documents and the database live outside the repo, in `$WOHNUNGSAKTE_DATA`
+(default `~/work/wohnungsakte-data`). Create it and copy the example profile:
+
+```bash
+mkdir -p ~/work/wohnungsakte-data
+cp profile.example.yaml ~/work/wohnungsakte-data/profile.yaml
+```
+
+Then fill in your own values (purchase date, rental start, employment years, children, municipality size,
+units in the building).
+
+## Run
+
+```bash
+uv run --env-file .env uvicorn wohnungsakte.app:app --reload --host 0.0.0.0
+```
+
+Open <http://localhost:8000>. `--host 0.0.0.0` lets your phone reach the app on the same Wi-Fi at
+`http://<your-computer-ip>:8000`, so you can photograph documents directly. Leave it out to keep the app
+on this computer only.
+
+## Use
+
+1. **Checkliste** (`/`): choose the tax year and see which documents you still need.
+2. **Upload:** pick all photos (or a PDF) of one document at once; they become its pages, in order.
+3. **Review:** on the document page confirm or correct the suggested type. If the photo is unreadable you
+   are asked to retake it. For a Kaufvertrag or Kaufnebenkosten, check the values that were read out;
+   each shows the page and the quote it came from.
+   A document confirmed before value reading existed shows a "Werte auslesen" button instead.
+4. **AfA** (`/afa`): the depreciation basis and the yearly AfA, from your confirmed values.
+5. **Chat** (`/chat`): ask things like "Wann ist die Übergabe?" or "Kann ich die Miete erhöhen, wann und
+   um wie viel?". Attach e-mails or notes to remember them. A photo or PDF also goes through the intake
+   as a document, unless you untick "Foto/PDF auch als Dokument erfassen".
+   Each chat is a conversation: "Verlauf" lists the earlier ones, click one to read it and ask follow-ups
+   there (the model sees its recent turns), or search all past questions and answers. Notes from every
+   conversation are searched for each question, also in a new one.
+6. **Eval** (`/labels`): label photos in `<data>/photos/`, then run
+
+   ```bash
+   uv run --env-file .env python -m wohnungsakte.evaluation
+   ```
+
+   Results go to `<data>/eval/results/`.
+
+Documents and notes added before the chat search existed can be indexed once with:
+
+```bash
+uv run --env-file .env python -m wohnungsakte.rag --backfill
+```
+
+## Privacy
+
+Everything is stored locally in the data folder. Document images go to Google Gemini (use the paid
+tier, which does not train on your data). Chat questions, with the matching excerpts of your documents,
+go to whichever answer model is used (Anthropic, DeepSeek or Google). None of these is EU-only.
+
+## Development
+
+```bash
+uv run pytest
+```
+
+Tests never call a real API. Tax rules live in `rules/*.yaml`, each with an official source.
+Notes for coding agents: [CLAUDE.md](CLAUDE.md).

@@ -10,21 +10,40 @@ it holds the scope and the decisions.
   (`0.0.0.0` so the phone can reach it on the local Wi-Fi)
 - Run the eval (sends the labelled real photos to Gemini; only the user runs it on real data):
   `uv run --env-file .env python -m wohnungsakte.evaluation [--model gemini-...]`
+- Index documents/notes added before the chat search existed: `uv run --env-file .env python -m wohnungsakte.rag --backfill`
 
 ## Layout
 
 - `wohnungsakte/` – app code
   - `checkliste.py`: profile → applicable checklist items
   - `store.py`: SQLite documents + page images in the data folder; which items are ticked
-  - `llm.py`: the only module that calls Gemini (`GEMINI_MODEL` env, default in the file)
-  - `intake.py`: LangGraph flow quality → classify → review (interrupt) → confirmed
+  - `llm.py`: the only module that calls Gemini (`GEMINI_MODEL` env, default in the file): quality, classify,
+    extract, transcribe, embeddings, and `chat` (last-resort answer model with Google search).
+    `CHAT_RULES` is the chat's system prompt (documents vs. general law kept apart, formulas not results)
+  - `intake.py`: LangGraph flow quality → classify → review type (interrupt) → extract values →
+    review values (interrupt). `EXTRACT` lists the values read per document type.
+  - `afa.py`: AfA basis and yearly AfA (pure, rules from `rules/afa.yaml`); `overview.py` feeds it
+    the confirmed document values for the `/afa` page
+  - `notes.py`: Akte chat (`/chat`): attachments → text (eml/txt parsed, pdf/photo transcribed once),
+    the whole Akte as text context, `send()` stores both sides of the chat; photo/PDF attachments
+    can also become documents (`to_intake`), linked via `messages.document_id`. Messages belong to a
+    conversation (`conversations` table, `/chat?c=id`); the model gets the last turns of that conversation,
+    `rag.search` covers notes of all conversations; `store.search_messages` is the history search
+  - `rag.py`: chat search over document texts and user notes: ~1200-char chunks, SQLite FTS5 + Gemini
+    embeddings (brute-force cosine), merged by reciprocal rank fusion; rejected/retake documents excluded
+  - `answer.py`: picks the answer model, API keys only: Claude (`CLAUDE_API_KEY`, web search limited to
+    `rules/quellen.yaml`) → DeepSeek (`DEEP_SEEK_API_KEY`, no web search) → Gemini. `ANSWER_ORDER` overrides;
+    on failure it falls through and the label under the answer says why
+  - Documents hold photos or PDFs (`store.page_path` finds `<n>.*`); PDFs go to Gemini as they are
   - `evaluation.py`: labels (`/labels` page) + eval runner, results in `<data>/eval/results/`
   - `app.py`: FastAPI routes, `templates/`
-- Tests never call the model: monkeypatch `llm.check_quality` / `llm.classify` (see `tests/test_intake.py`).
+- Tests never call a real API: `tests/conftest.py` clears the keys, fakes `llm.transcribe`/`llm.embed`
+  and the Claude/DeepSeek providers; patch `llm.check_quality` / `llm.classify` / `llm.chat` as needed.
 - `rules/` – tax rules as YAML. Every rule needs an official `source` URL. German content, English keys.
+  `quellen.yaml` lists the sites the chat may search for general law.
 - `tests/` – pytest
 - Data folder (outside the repo): `$WOHNUNGSAKTE_DATA`, default `~/work/wohnungsakte-data`
-  (`profile.yaml`, `photos/`, later the SQLite DB)
+  (`profile.yaml`, `photos/`, `documents/`, `notes/`, `wohnungsakte.db`, `checkpoints.db`)
 
 ## Rules
 

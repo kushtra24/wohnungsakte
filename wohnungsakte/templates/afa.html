@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% macro eur(v) %}{{ "{:,.2f}".format(v).replace(",", "X").replace(".", ",").replace("X", ".") }} €{% endmacro %}
+{% block content %}
+  <h2>AfA (Abschreibung) der Wohnung</h2>
+  <p class="muted">Berechnet aus deinen bestätigten Dokumenten und dem Profil. Vorbereitung, keine Steuerberatung.</p>
+
+  {% for m in missing %}<p>○ <strong>Fehlt:</strong> {{ m }}</p>{% endfor %}
+  {% for w in warnings %}<p>⚠ {{ w }}</p>{% endfor %}
+
+  {% if basis %}
+    <table>
+      <tr><td>Kaufpreis {% if kv_doc %}<small>(<a href="/documents/{{ kv_doc }}">Kaufvertrag</a>)</small>{% endif %}</td><td class="num">{{ eur(price) }}</td></tr>
+      {% if furniture %}<tr><td>− Inventar</td><td class="num">{{ eur(furniture) }}</td></tr>{% endif %}
+      {% for name, v in costs.items() %}
+        <tr><td>+ {{ rules.capitalised_costs.get(name, name) }}
+          <small>({% for id in cost_sources[name] %}<a href="/documents/{{ id }}">Beleg</a>{% if not loop.last %}, {% endif %}{% endfor %})</small></td>
+          <td class="num">{{ eur(v) }}</td></tr>
+      {% endfor %}
+      <tr class="sum"><td>Anschaffungskosten</td><td class="num">{{ eur(basis.total) }}</td></tr>
+      <tr><td>− Grund und Boden ({{ "%.0f"|format(share * 100) }} %) <small><a href="{{ rules.land_share.source }}">Quelle</a></small></td><td class="num">{{ eur(basis.land) }}</td></tr>
+      <tr class="sum"><td><strong>AfA-Basis Gebäude</strong></td><td class="num"><strong>{{ eur(basis.building) }}</strong></td></tr>
+    </table>
+    <p class="muted">{{ rules.land_share.why }}<br>{{ rules.capitalised_costs_why }}
+       <a href="{{ rules.capitalised_costs_source }}">Quelle</a></p>
+
+    <h3>AfA pro Jahr</h3>
+    <table>
+      {% for y, v in schedule.items() %}
+        <tr {% if y == year %}class="sum"{% endif %}><td>{{ y }}</td><td class="num">{{ eur(v) }}</td>
+            <td class="muted">{{ ("%.1f"|format(v / basis.building * 100)).replace(".", ",") }} %</td></tr>
+      {% endfor %}
+    </table>
+    <p class="muted">{{ rules.rate.why }} <a href="{{ rules.rate.source }}">Quelle</a><br>
+       {{ rules.accelerated.why }} <a href="{{ rules.accelerated.source }}">Quelle</a></p>
+  {% endif %}
+
+  <style>
+    table { border-collapse: collapse; margin: 1rem 0; } td { padding: .35rem .8rem; border-bottom: 1px solid #ddd; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; } tr.sum td { border-top: 2px solid #333; }
+  </style>
+{% endblock %}

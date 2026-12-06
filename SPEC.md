@@ -33,6 +33,15 @@ Out of scope (say so in the UI, don't guess):
 - **Privacy.** Real documents and the database live in a data folder outside the repo
   (default `~/work/wohnungsakte-data`). The public demo uses synthetic documents only.
   Real documents only go to the Gemini API on the **paid** tier.
+- **Chat answers** (`answer.py`): API keys only. Claude if `CLAUDE_API_KEY` is set, else/then DeepSeek
+  if `DEEP_SEEK_API_KEY` is set, then Gemini. For every question the matching excerpts of real documents
+  and notes (top 8) plus profile, checklist and AfA numbers go to whichever answers. Decision of the
+  owner (2026-12-05): none of Anthropic, DeepSeek or Google is EU-only, and that is accepted.
+  Reading, extraction, transcription and embeddings always stay on Gemini.
+- **General questions** ("Darf ich die Miete erhöhen?"): the answer keeps the owner's documents and the
+  general Austrian law apart, with sources. Claude searches the web only on the sites in
+  `rules/quellen.yaml`; Gemini uses Google search (can't be limited, so it may cite other sites);
+  DeepSeek has no web search and marks general law as "nicht live geprüft". The LLM gives formulas, not results.
 
 ## Stack
 

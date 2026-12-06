@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>Akte-Chat{% if conv %}: {{ conv.title }}{% endif %}</h2>
+  <p><a href="/chat">+ Neues Gespräch</a></p>
+
+  <form method="get" action="/chat" class="inline">
+    <input type="search" name="q" value="{{ q }}" placeholder="Frühere Fragen und Antworten durchsuchen" style="width:70%">
+    <button>Suchen</button>
+  </form>
+  {% if q %}
+    <div class="box">
+      <strong>{{ hits|length }} Treffer für „{{ q }}“</strong>{% if hits|length == 50 %} (nur die neuesten 50){% endif %}
+      <ul>
+      {% for h in hits %}
+        <li><a href="/chat?c={{ h.conversation_id }}#m{{ h.id }}">{{ h.title }}</a>
+            <small>· {{ "Du" if h.role == "user" else "Assistent" }} · {{ h.created[:16].replace("T", " ") }}</small><br>
+            <small>{{ h.text|snippet(q) }}</small></li>
+      {% endfor %}
+      </ul>
+      <a href="/chat{% if conv %}?c={{ conv.id }}{% endif %}">Suche schließen</a>
+    </div>
+  {% endif %}
+
+  <details class="box" {% if not conv and not q %}open{% endif %}>
+    <summary>Verlauf ({{ conversations|length }} Gespräche)</summary>
+    <ul class="history">
+    {% for h in conversations %}
+      <li{% if conv and h.id == conv.id %} class="current"{% endif %}>
+        <a href="/chat?c={{ h.id }}#ende">{{ h.title }}</a>
+        <small>· {{ h.last[:16].replace("T", " ") }} · {{ h.n }} Nachrichten</small></li>
+    {% else %}
+      <li class="muted">Noch keine Gespräche.</li>
+    {% endfor %}
+    </ul>
+  </details>
+
+  {% if not conv %}
+  <p class="muted">Alles, was du hier schreibst oder anhängst, gehört zur Akte: E-Mails, Text aus Dokumenten, Notizen.
+     Im selben Feld kannst du Fragen stellen, zu deinen Unterlagen oder allgemein zur Rechtslage
+     (z.B. "Kann ich die Miete erhöhen?"). Die Antwort trennt, was in deiner Akte steht und was allgemein gilt, mit Quellen.
+     Notizen aus allen Gesprächen werden bei jeder Frage mit durchsucht.</p>
+  {% endif %}
+
+  <div class="chat">
+    {% for m in messages %}
+      <div class="msg {{ m.role }}" id="m{{ m.id }}">
+        <small>{{ "Du" if m.role == "user" else "Assistent" }}{% if m.model %} ({{ m.model }}){% endif %} · {{ m.created[:16].replace("T", " ") }}
+          {% if m.file %} · <a href="/notes/{{ m.file }}" target="_blank">{{ m.file.split("_", 1)[1] }}</a>{% endif %}
+          {% if m.document_id %} · <a href="/documents/{{ m.document_id }}"><strong>Dokument #{{ m.document_id }}:
+            {{ {"processing": "in Arbeit", "error": "Fehler", "retake": "neu fotografieren", "review": "bitte prüfen",
+                "confirmed": "bestätigt", "rejected": "verworfen"}.get(m.doc_status, m.doc_status) }}</strong></a>{% endif %}</small>
+        {% if m.role == "user" and m.file %}
+          <details><summary>{{ m.text.split("\n\n[Anhang:")[0] or "Anhang" }}</summary><pre>{{ m.text }}</pre></details>
+        {% else %}
+          <div class="text">{{ m.text }}</div>
+        {% endif %}
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if error %}<p id="ende"><strong>Fehler:</strong> {{ error }}</p>{% else %}<span id="ende"></span>{% endif %}
+  <form method="post" enctype="multipart/form-data" class="box">
+    {% if conv %}<input type="hidden" name="conversation_id" value="{{ conv.id }}">{% endif %}
+    <textarea name="text" rows="5" placeholder="{% if conv %}Weiterfragen oder etwas ergänzen …{% else %}Notiz, E-Mail einfügen oder Frage stellen …{% endif %}"></textarea>
+    <p><input type="file" name="file" accept="{{ accept }}"> <button>Senden</button></p>
+    <p><label><input type="checkbox" name="as_document" value="true" checked> Foto/PDF auch als Dokument erfassen</label>
+       <label>· Steuerjahr <input type="number" name="year" value="{{ year }}" style="width:6rem"></label></p>
+    <p class="muted">Anhänge: PDF, Foto, E-Mail (.eml), Text. PDFs und Fotos werden einmal von Gemini abgeschrieben;
+       als Dokument erfasst, werden sie geprüft und erkannt, abgehakt wird erst nach deiner Bestätigung.</p>
+  </form>
+
+  <style>
+    .chat { display: flex; flex-direction: column; gap: .75rem; }
+    .msg { padding: .6rem .8rem; border-radius: .5rem; max-width: 85%; }
+    .msg.user { background: #eef3ff; align-self: flex-end; }
+    .msg.assistant { background: #f4f4f4; align-self: flex-start; }
+    .text, pre { white-space: pre-wrap; margin: .3rem 0 0; font: inherit; }
+    .history { max-height: 20rem; overflow-y: auto; padding-left: 1.2rem; }
+    .history li { margin: .3rem 0; }
+    .history li.current a { font-weight: bold; }
+    .msg:target { outline: 2px solid #f0b400; }
+    textarea { width: 100%; font: inherit; padding: .5rem; box-sizing: border-box; }
+  </style>
+{% endblock %}
