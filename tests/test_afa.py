@@ -54,3 +54,31 @@ def test_before_rental_start_is_zero():
 def test_never_more_than_building_value():
     s = afa.schedule(R, D("1000"), date(2019, 1, 1), first_year=2019, years=range(2019, 2090))
     assert sum(s.values()) == D("1000")
+
+
+def test_auction_uses_the_meistbot_and_needs_no_kaufvertrag(tmp_path, monkeypatch):
+    import json
+    from datetime import date
+
+    from wohnungsakte import store
+    from wohnungsakte.checkliste import Profile, checklist
+    from wohnungsakte.overview import afa_overview
+
+    monkeypatch.setenv("WOHNUNGSAKTE_DATA", str(tmp_path))
+    db = store.connect()
+    p = Profile(purchase_date=date(2025, 11, 15), rental_start=date(2025, 12, 1), auction=True,
+                large_municipality=True, building_units=8)
+    ids = {i.id for i in checklist(p, 2025)}
+    assert "versteigerung" in ids and "kaufvertrag" not in ids
+
+    def confirmed(item_id, values):
+        d = store.add_document(db, 2025, [b"x"])
+        fields = [{"name": k, "value": v, "page": 1, "quote": ""} for k, v in values.items()]
+        store.update(db, d, status="confirmed", item_id=item_id, fields=json.dumps(fields), fields_status="confirmed")
+        return d
+
+    zuschlag = confirmed("versteigerung", {"meistbot": "200.000,00", "zuschlagsdatum": "15.11.2025"})
+    confirmed("versteigerung", {"meistbot": "", "zuschlagsdatum": ""})  # e.g. a later court letter without price
+    o = afa_overview(db, p, 2025)
+    assert o["price"] == D("200000.00") and o["kv_doc"] == zuschlag and o["price_label"] == "Meistbot"
+    assert not any("Meistbot" in m for m in o["missing"])

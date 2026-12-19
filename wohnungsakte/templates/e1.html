@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block content %}
+  <h2>{{ spec.title }}</h2>
+  <p><a href="?year={{ year - 1 }}">← {{ year - 1 }}</a> · <a href="?year={{ year + 1 }}">{{ year + 1 }} →</a>
+     · <a href="{{ spec.source }}">Formular beim BMF</a>{% if spec.help %} · <a href="{{ spec.help }}">Ausfüllhilfe E2</a>{% endif %}
+     · {% if form == "e1" %}<a href="/e1b?year={{ year }}">Beilage E1b</a>{% else %}<a href="/e1?year={{ year }}">E1</a>{% endif %}</p>
+
+  {% if request.query_params.get("saved") %}<p class="done"><strong>Gespeichert.</strong></p>{% endif %}
+  {% for e in errors %}<p class="warn"><strong>Nicht gespeichert:</strong> {{ e }}</p>{% endfor %}
+
+  <div class="box {% if open %}todo{% endif %}">
+    {% if open %}
+      <strong>Noch {{ open|length }} Pflichtangaben offen:</strong>
+      {% for r in open %}<a href="#f-{{ r.key }}">{{ r.label }}</a>{% if not loop.last %} · {% endif %}{% endfor %}
+    {% else %}
+      <strong class="done">Alle Pflichtangaben sind da.</strong>
+    {% endif %}
+    <p class="muted">Persönliche Angaben werden einmal gespeichert und in den nächsten Jahren und anderen Formularen
+       wiederverwendet; jährliche Angaben gelten nur für {{ year }}. Felder ohne Wert bleiben im Formular leer.</p>
+  </div>
+
+  <form method="post" action="/{{ form }}?year={{ year }}">
+    {% for section, fields in sections.items() %}
+      <fieldset class="box">
+        <legend><strong>{{ section }}</strong></legend>
+        {% for f in fields %}
+          <div class="q {% if f.missing %}missing{% endif %}" id="f-{{ f.key }}">
+            <label><strong>{{ f.ask or f.label }}</strong>
+              {% if f.kz %}<span class="kz">KZ {{ f.kz }}</span>{% endif %}
+              {% if f.required %}<small>*</small>{% endif %}<br>
+              {% if f.computed or f.const %}
+                <output>{{ f.shown or "—" }}</output> <small class="muted">{{ f.origin }}</small>
+              {% elif f.type == "choice" %}
+                <select name="a_{{ f.key }}">
+                  <option value="">—</option>
+                  {% for v, l in f.choices.items() %}<option value="{{ v }}" {% if f.value == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+                </select>
+              {% else %}
+                <input name="a_{{ f.key }}" value="{{ f.shown }}"
+                       {% if f.type in ("eur", "count", "digits") %}inputmode="decimal"{% endif %}
+                       placeholder="{{ {'eur': '0,00', 'date': 'TT.MM.JJJJ', 'count': '0'}.get(f.type, '') }}">
+              {% endif %}
+            </label>
+            {% if f.hint %}<div class="muted">{{ f.hint }}</div>{% endif %}
+          </div>
+        {% endfor %}
+      </fieldset>
+    {% endfor %}
+    <p><button>Speichern</button></p>
+  </form>
+
+  <h3>Fertig ausfüllen</h3>
+  <div class="box">
+    {% if template %}
+      <p><a href="/{{ form }}/pdf?year={{ year }}"><button type="button">{{ spec.form }} {{ year }} vorausgefüllt herunterladen (PDF)</button></a></p>
+      <p class="muted">Das offizielle Formular mit allen Werten von dieser Seite. Vor dem Abschicken jede Seite durchsehen,
+         Datum eintragen und unterschreiben.{% if form == "e1" %} Die Beilage E1b (und L1k) gehört dazu.{% endif %}</p>
+    {% else %}
+      <p>Für das PDF das leere Formular {{ spec.form }} {{ year }} vom BMF als <code>{{ data_dir }}/{{ spec.form }}_{{ year }}.pdf</code> speichern
+         (<a href="{{ spec.source }}">Formular</a>). Bis dahin: Werte unten übertragen.</p>
+    {% endif %}
+  </div>
+
+  <table class="copy">
+    <tr><th>Feld</th><th>KZ</th><th>Wert</th><th></th></tr>
+    {% for r in rows if r.shown %}
+      <tr><td>{{ r.label }}</td><td>{{ r.kz or "" }}</td><td>{{ r.shown }}</td>
+          <td><button type="button" onclick="navigator.clipboard.writeText(this.dataset.v)" data-v="{{ r.shown }}">Kopieren</button></td></tr>
+    {% endfor %}
+  </table>
+  <p class="muted">Auch für FinanzOnline: dort heißen die Felder gleich, Beträge über die Kennzahl (KZ) eintragen.</p>
+
+  <style>
+    .q { margin: .8rem 0; } .q input, .q select { width: 100%; max-width: 24rem; }
+    .q.missing label strong { color: #a15c00; }
+    .kz { font-size: .8rem; border: 1px solid #999; border-radius: .2rem; padding: 0 .3rem; margin-left: .3rem; }
+    .todo { border-color: #f0b400; background: #fffbea; } .warn { color: #a15c00; }
+    fieldset { border: 1px solid #ccc; } table.copy { border-collapse: collapse; width: 100%; }
+    .copy td, .copy th { padding: .3rem .5rem; border-bottom: 1px solid #ddd; text-align: left; }
+  </style>
+{% endblock %}

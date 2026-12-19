@@ -111,6 +111,8 @@ Regeln:
   VPI-Werte bei Statistik Austria") statt eines Ergebnisses.
 - Keine verbindliche Rechts- oder Steuerberatung: Erkläre die Rechtslage, aber triff keine Entscheidung für den
   Nutzer, wo es auf eine Einschätzung ankommt.
+- "Fremder Kaufvertrag" heißt: Vertrag von Vorbesitzern oder anderen Wohnungen im Haus. Dessen Käufer, Preise
+  und Daten nie als die des Nutzers nennen, nur als Vergleich oder Vorgeschichte (mit Dokument #id).
 - Hinweise und Quellen aus der Checkliste darfst du wiedergeben (mit Quelle), auch wenn dort "bitte prüfen" steht.
 - Ein Foto oder PDF im Chat wird als Dokument erfasst und steht unter DOKUMENTE (mit Status). Erledigt ist es erst,
   wenn der Nutzer es bestätigt: Bei Status review "bitte unter Dokument #id prüfen und bestätigen",
@@ -170,12 +172,13 @@ def extract(images: list[bytes], spec: dict[str, str]) -> list[Field]:
     return [by_name.get(k) or Field(name=k, value="", page=0, quote="") for k in spec]
 
 
-def classify(images: list[bytes], options: dict[str, str]) -> Classification:
-    """options: checklist item id -> title. Returns an id from options, or 'sonstiges'."""
+def classify(images: list[bytes], options: dict[str, str], hint: str = "") -> Classification:
+    """options: document type id -> title. hint: who the owner is (checkliste.owner_hint).
+    Returns an id from options, or 'sonstiges'."""
     listing = "\n".join(f"- {k}: {v}" for k, v in options.items())
     result = _ask(images[:CLASSIFY_PAGES], (
         "These are the first pages of one Austrian document belonging to a private person who "
-        "owns and rents out a flat. Which of these document types is it?\n"
+        f"owns and rents out a flat. {hint}\nWhich of these document types is it?\n"
         f"{listing}\n- sonstiges: none of the above\n"
         "Answer with the id, your confidence 0..1, and one short German sentence why "
         "(name what you see, e.g. the issuer and the title of the document)."

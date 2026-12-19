@@ -54,12 +54,15 @@
       <h3>Werte {% if d.fields_status == "review" %}prüfen{% else %}<span class="done">✓ bestätigt</span>{% endif %}</h3>
       {% if d.fields_status == "review" %}
         <p class="muted">Jeden Wert mit dem Zitat und der Seite vergleichen, falls nötig korrigieren. Leer lassen, wenn es den Wert im Dokument nicht gibt.</p>
+      {% else %}
+        <p class="muted">Ein Wert ist falsch? Hier ändern und speichern; leer lassen, wenn er nicht für deine Wohnung gilt.
+           Die AfA rechnet sofort mit dem neuen Wert.</p>
       {% endif %}
       <form action="/documents/{{ d.id }}/fields" method="post">
         {% for f in fields %}
           <div class="field">
             <label><strong>{{ field_labels.get(f.name, f.name) }}</strong><br>
-              <input name="f_{{ f.name }}" value="{{ f.value }}" {% if d.fields_status != "review" %}disabled{% endif %}>
+              <input name="f_{{ f.name }}" value="{{ f.value }}">
               {% if f.corrected %}<small>(korrigiert)</small>{% endif %}
             </label>
             {% if f.page %}
@@ -69,9 +72,15 @@
             {% endif %}
           </div>
         {% endfor %}
-        {% if d.fields_status == "review" %}<button>Werte bestätigen</button>{% endif %}
+        <button>{% if d.fields_status == "review" %}Werte bestätigen{% else %}Änderungen speichern{% endif %}</button>
       </form>
     </div>
+  {% endif %}
+  {% if d.status not in ("review", "processing", "rejected") %}
+    <form action="/documents/{{ d.id }}/reject" method="post"
+          onsubmit="return confirm('Dokument verwerfen? Es zählt dann nicht mehr für Checkliste, AfA, E1 und Chat.')">
+      <button>Verwerfen</button>
+    </form>
   {% endif %}
   <style>.field { margin: .8rem 0; } .field input { width: 100%; max-width: 20rem; }</style>
 {% endblock %}

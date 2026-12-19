@@ -4,14 +4,13 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import urlencode
 
-import yaml
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, RedirectResponse
+from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.templating import Jinja2Templates
 from PIL import Image, ImageOps
 
-from . import evaluation, intake, notes, overview, store
-from .checkliste import Profile, checklist, load_rules
+from . import e1, evaluation, intake, notes, overview, store
+from .checkliste import Profile, checklist, document_types
 
 app = FastAPI(title="Wohnungsakte")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
@@ -41,8 +40,7 @@ def _doc(doc_id: int):
 
 
 def _profile() -> Profile | None:
-    f = store.data_dir() / "profile.yaml"
-    return Profile(**yaml.safe_load(f.read_text(encoding="utf-8"))) if f.exists() else None
+    return store.profile()
 
 
 @app.get("/")
@@ -54,8 +52,8 @@ def index(request: Request, year: int = date.today().year):
     docs = store.all_documents(db)
     return templates.TemplateResponse(request, "index.html", {
         "year": year, "items": items, "docs": docs,
-        "done": store.ticked(items, docs, year),
-        "titles": {r.id: r.title for r in load_rules()},
+        "done": store.ticked(items, docs, year), "todo": store.todo(docs),
+        "titles": document_types(),
     })
 
 
@@ -74,7 +72,7 @@ def upload(pages: list[UploadFile], year: int = Form(...)):
 def document(request: Request, doc_id: int):
     d = _doc(doc_id)
     return templates.TemplateResponse(request, "document.html", {
-        "d": d, "options": {r.id: r.title for r in load_rules()},
+        "d": d, "options": document_types(_profile()),
         "fields": json.loads(d["fields"]) if d["fields"] else [],
         "field_labels": intake.EXTRACT.get(d["item_id"], {}),
         "can_read_values": intake.can_read_values(d),
@@ -84,10 +82,15 @@ def document(request: Request, doc_id: int):
 
 @app.post("/documents/{doc_id}/fields")
 async def confirm_fields(request: Request, doc_id: int):
-    if _doc(doc_id)["fields_status"] != "review":
-        raise HTTPException(409, "Werte warten nicht auf Prüfung")
+    status = _doc(doc_id)["fields_status"]
+    if status not in ("review", "confirmed"):
+        raise HTTPException(409, "Dokument hat keine Werte")
     form = await request.form()
-    intake.resume(graph, db, doc_id, {"values": {k[2:]: str(v).strip() for k, v in form.items() if k.startswith("f_")}})
+    values = {k[2:]: str(v).strip() for k, v in form.items() if k.startswith("f_")}
+    if status == "review":
+        intake.resume(graph, db, doc_id, {"values": values})  # first check: the paused flow finishes
+    else:
+        intake.save_values(db, doc_id, values)  # correcting confirmed values later
     return RedirectResponse(f"/documents/{doc_id}", status_code=303)
 
 
@@ -97,6 +100,50 @@ def afa_page(request: Request, year: int = date.today().year):
     if profile is None:
         return RedirectResponse("/")
     return templates.TemplateResponse(request, "afa.html", overview.afa_overview(db, profile, year))
+
+
+def _form_page(request: Request, form: str, year: int, errors: list[str] | None = None):
+    profile = _profile()
+    s = e1.spec(year, form)
+    if profile is None or s is None:
+        raise HTTPException(404, f"Kein Profil oder keine Felder für {year} (rules/{form}_{year}.yaml)")
+    rows = e1.rows(db, profile, year, form)
+    sections: dict[str, list] = {}
+    for r in rows:
+        sections.setdefault(r["section"], []).append(r)
+    return templates.TemplateResponse(request, "e1.html", {
+        "form": form, "year": year, "spec": s, "sections": sections, "rows": rows, "errors": errors or [],
+        "open": [r for r in rows if r["missing"]], "template": e1.template(year, form), "data_dir": store.data_dir()})
+
+
+# /e1 and /e1b: same page, questions from rules/<form>_<year>.yaml, answers shared
+@app.get("/e1")
+@app.get("/e1b")
+def form_page(request: Request, year: int = date.today().year - 1):
+    """Questions for a tax form of a year (default: last year, the one you file now)."""
+    return _form_page(request, request.url.path.strip("/"), year)
+
+
+@app.post("/e1")
+@app.post("/e1b")
+async def form_save(request: Request, year: int):
+    form = request.url.path.strip("/")
+    errors = e1.save(db, year, {k: str(v) for k, v in (await request.form()).items()}, form)
+    if errors:  # the other values are saved; show what was not
+        return _form_page(request, form, year, errors)
+    return RedirectResponse(f"/{form}?year={year}&saved=1", status_code=303)
+
+
+@app.get("/e1/pdf")
+@app.get("/e1b/pdf")
+def form_pdf(request: Request, year: int):
+    form = request.url.path.split("/")[1]
+    path, profile = e1.template(year, form), _profile()
+    if path is None or profile is None:
+        raise HTTPException(404, f"Formular {form.upper()} {year} fehlt im Datenordner")
+    name = e1.spec(year, form)["form"]
+    return Response(e1.fill_pdf(path, year, e1.rows(db, profile, year, form), form), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{name}_{year}_vorausgefuellt.pdf"'})
 
 
 @app.get("/documents/{doc_id}/pages/{n}")
@@ -157,27 +204,33 @@ def note_file(name: str):
 @app.get("/labels")
 def labels(request: Request):
     names = evaluation.photos()
-    prefill = {}
+    # saved labels win; photos without a label get the model's suggestion (marked on the page)
+    prefill = {n: {"type": t, "suggested": True} for n, t in evaluation.load_suggestions().items()}
+    prefill |= {n: {"type": evaluation.IGNORE} for n in evaluation.load_ignored()}
     for doc in evaluation.load_labels():
         for n, p in enumerate(doc["pages"]):
             prefill[p] = {"type": doc["item_id"], "split": n == 0}
     return templates.TemplateResponse(request, "labels.html", {
         "names": names, "prefill": prefill, "runs": evaluation.history(),
-        "options": {r.id: r.title for r in load_rules()} | {"sonstiges": "Sonstiges"},
+        "options": document_types(_profile()) | {"sonstiges": "Sonstiges"},
         "ignore": evaluation.IGNORE, "labels_file": evaluation.eval_dir() / "labels.yaml",
     })
+
+
+@app.post("/labels/suggest")
+def suggest_labels():
+    new, failed = evaluation.suggest()
+    return RedirectResponse(f"/labels?{urlencode({'suggested': new, 'failed': failed})}", status_code=303)
 
 
 @app.post("/labels")
 async def save_labels(request: Request):
     form = await request.form()
     names = evaluation.photos()
-    docs = evaluation.to_documents(
-        names,
-        [str(form.get(f"type_{i}", "")) for i in range(len(names))],
-        [f"split_{i}" in form for i in range(len(names))],
-    )
+    types = [str(form.get(f"type_{i}", "")) for i in range(len(names))]
+    docs = evaluation.to_documents(names, types, [f"split_{i}" in form for i in range(len(names))])
     evaluation.save_labels(docs)
+    evaluation.save_ignored({n for n, t in zip(names, types, strict=True) if t == evaluation.IGNORE})
     return RedirectResponse("/labels?saved=1", status_code=303)
 
 
@@ -201,6 +254,15 @@ def change_year(doc_id: int, year: int = Form(...)):
         raise HTTPException(400, "Steuerjahr zwischen 2000 und 2100")
     store.update(db, doc_id, year=year)  # only the label: no model call, nothing read again
     return RedirectResponse(f"/documents/{doc_id}", status_code=303)
+
+
+@app.post("/documents/{doc_id}/reject")
+def reject(doc_id: int):
+    # any status: the file stays, but checklist, AfA, E1 and chat search ignore rejected documents
+    if _doc(doc_id)["status"] == "processing":
+        raise HTTPException(409, "Dokument wird gerade verarbeitet")
+    store.update(db, doc_id, status="rejected")
+    return RedirectResponse("/", status_code=303)
 
 
 @app.post("/documents/{doc_id}/read-values")

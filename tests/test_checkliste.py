@@ -45,3 +45,23 @@ def test_2027_not_employed():
 def test_vat_option_is_out_of_scope():
     with pytest.raises(ValueError):
         checklist(P.model_copy(update={"vat_option": True}), 2026)
+
+
+def test_empty_data_env_means_default_folder(monkeypatch):
+    from pathlib import Path
+
+    from wohnungsakte import store
+
+    monkeypatch.setenv("WOHNUNGSAKTE_DATA", "")
+    assert store.data_dir() == Path("~/work/wohnungsakte-data").expanduser()
+
+
+def test_after_an_auction_no_purchase_contract_can_be_the_owners():
+    from wohnungsakte.checkliste import document_types, owner_hint
+
+    bought = document_types(P)
+    assert "kaufvertrag" in bought and "fremder_kaufvertrag" in bought and "versteigerung" not in bought
+    auctioned = document_types(P.model_copy(update={"auction": True}))
+    assert "kaufvertrag" not in auctioned and {"fremder_kaufvertrag", "versteigerung"} <= auctioned.keys()
+    assert "kaufvertrag" in document_types()  # for showing documents labelled earlier
+    assert "15.11.2025" in owner_hint(P) and "Zwangsversteigerung" in owner_hint(P.model_copy(update={"auction": True}))

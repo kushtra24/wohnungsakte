@@ -21,7 +21,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
 
 from . import afa, llm, rag, store
-from .checkliste import load_rules
+from .checkliste import document_types, owner_hint
 
 # Values to read per document type: name -> description for the model (German, like the documents).
 EXTRACT = {
@@ -29,6 +29,11 @@ EXTRACT = {
         "kaufpreis": "Kaufpreis in EUR",
         "vertragsdatum": "Datum des Kaufvertrags",
         "inventar": "Im Kaufpreis enthaltener Betrag für Inventar oder Möbel in EUR, nur wenn ausdrücklich genannt",
+    },
+    "versteigerung": {
+        "meistbot": "Meistbot in EUR für die eine Wohnung des Eigentümers. Wurden mehrere Objekte versteigert, "
+                    "der Betrag für dieses eine Objekt, nicht die Summe aller Objekte",
+        "zuschlagsdatum": "Datum des Zuschlags",
     },
     "kaufnebenkosten": {
         name: f"{title}: zu zahlender Betrag in EUR (brutto)"
@@ -59,6 +64,15 @@ def transcribe_document(db, doc_id: int) -> str:
     return text
 
 
+def save_values(db, doc_id: int, values: dict[str, str]) -> None:
+    """The user's checked values; a changed value is marked corrected. Also used to fix confirmed values later."""
+    fields = json.loads(store.get(db, doc_id)["fields"])
+    for f in fields:
+        if values.get(f["name"], f["value"]) != f["value"]:
+            f["value"], f["corrected"] = values[f["name"]], True
+    store.update(db, doc_id, fields=json.dumps(fields, ensure_ascii=False), fields_status="confirmed")
+
+
 def build(db: sqlite3.Connection, checkpoints: sqlite3.Connection):
     def check_quality(s: State):
         q = llm.check_quality(_images(s["doc_id"], db))
@@ -76,8 +90,8 @@ def build(db: sqlite3.Connection, checkpoints: sqlite3.Connection):
         return {}
 
     def classify(s: State):
-        options = {r.id: r.title for r in load_rules()}
-        c = llm.classify(_images(s["doc_id"], db), options)
+        p = store.profile()
+        c = llm.classify(_images(s["doc_id"], db), document_types(p), owner_hint(p))
         store.update(db, s["doc_id"], status="review", item_id=c.item_id, note=c.reason)
         return {"suggestion": c.item_id, "confidence": c.confidence, "reason": c.reason}
 
@@ -100,12 +114,7 @@ def build(db: sqlite3.Connection, checkpoints: sqlite3.Connection):
     def review_fields(s: State):
         # Pause. Resumed with {"values": {name: value}} as checked/corrected by the user.
         # (Wrapped: LangGraph ignores an empty dict as resume value.)
-        values = interrupt({"doc_id": s["doc_id"]})["values"]
-        fields = json.loads(store.get(db, s["doc_id"])["fields"])
-        for f in fields:
-            if values.get(f["name"], f["value"]) != f["value"]:
-                f["value"], f["corrected"] = values[f["name"]], True
-        store.update(db, s["doc_id"], fields=json.dumps(fields, ensure_ascii=False), fields_status="confirmed")
+        save_values(db, s["doc_id"], interrupt({"doc_id": s["doc_id"]})["values"])
         return {}
 
     g = StateGraph(State)

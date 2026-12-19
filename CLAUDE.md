@@ -38,6 +38,10 @@ it holds the scope and the decisions.
   - Documents hold photos or PDFs (`store.page_path` finds `<n>.*`); PDFs go to Gemini as they are
   - `importer.py`: labelled photo groups → documents through the intake (label = confirmed type);
     .eml folder → notes in one conversation; both skip what was imported before (`source` columns)
+  - `e1.py`: E1 (`/e1`) and Beilage E1b (`/e1b`), one page template: fields per form and year in
+    `rules/<form>_<year>.yaml` (question, KZ, PDF field, `computed`/`const`), answers in the `answers` table shared
+    by both forms (year 0 = personal data for every year). Computed: AfA (KZ 9135 if accelerated, else 9500),
+    Anschaffungskosten 9409/9410, Gebäudeanteil, result (KZ 370). Fills `<data>/E1.pdf` / `<data>/E1b.pdf` with pypdf
   - `evaluation.py`: labels (`/labels` page) + eval runner, results in `<data>/eval/results/`
   - `app.py`: FastAPI routes, `templates/`
 - Tests never call a real API: `tests/conftest.py` clears the keys, fakes `llm.transcribe`/`llm.embed`

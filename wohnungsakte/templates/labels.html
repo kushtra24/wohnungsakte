@@ -6,6 +6,22 @@
      Zwei gleiche Dokumente hintereinander? Beim ersten Foto des zweiten „Neues Dokument“ anhaken.
      Danach: <code>uv run --env-file .env python -m wohnungsakte.evaluation</code></p>
 
+  {% if request.query_params.get("suggested") %}
+    <p class="done"><strong>{{ request.query_params.suggested }} Vorschläge</strong> eingetragen (gelb markiert){% if request.query_params.failed != "0" %},
+       {{ request.query_params.failed }} Fotos ohne Vorschlag (Fehler, nochmal versuchen){% endif %}.
+       Bitte jedes Foto prüfen und dann speichern.</p>
+  {% endif %}
+  {% if names %}
+  <form method="post" action="/labels/suggest" class="box"
+        onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = 'Läuft … (bis zu 1–2 Minuten)'">
+    <button>Vorschläge holen</button>
+    <span class="muted">Gemini schlägt für jedes Foto ohne Beschriftung einen Typ vor (ein paar Cent).
+      Seiten desselben Dokuments bekommen denselben Typ; folgen zwei gleiche Dokumente aufeinander,
+      beim ersten Foto des zweiten „Neues Dokument“ anhaken. Hinweis: Übernommene Vorschläge machen die Eval-Genauigkeit
+      zu optimistisch.</span>
+  </form>
+  {% endif %}
+
   {% if not names %}
     <p>Keine Fotos im Ordner <code>photos/</code> des Datenordners gefunden.</p>
   {% else %}
@@ -13,15 +29,15 @@
     <div class="grid">
       {% for name in names %}
         {% set p = prefill.get(name, {}) %}
-        <div class="cell">
+        <div class="cell{% if p.suggested %} suggested{% endif %}">
           <a href="/photos/{{ name }}/thumb" target="_blank"><img src="/photos/{{ name }}/thumb" alt="{{ name }}" loading="lazy"></a>
-          <small>{{ loop.index }}. {{ name }}</small>
+          <small>{{ loop.index }}. {{ name }}{% if p.suggested %} · <strong>Vorschlag</strong>{% endif %}</small>
           <select name="type_{{ loop.index0 }}">
             <option value="">— offen —</option>
             {% for id, title in options.items() %}
               <option value="{{ id }}" {% if p.type == id %}selected{% endif %}>{{ title }}</option>
             {% endfor %}
-            <option value="{{ ignore }}">Ignorieren</option>
+            <option value="{{ ignore }}" {% if p.type == ignore %}selected{% endif %}>Ignorieren</option>
           </select>
           <label><input type="checkbox" name="split_{{ loop.index0 }}" {% if p.split %}checked{% endif %}> Neues Dokument</label>
         </div>
@@ -47,6 +63,7 @@
     .cell { display: flex; flex-direction: column; gap: .3rem; }
     .cell img { width: 100%; height: 14rem; object-fit: cover; border: 1px solid #ccc; }
     .cell select { width: 100%; }
+    .cell.suggested select { background: #fff6d6; }
     table { border-collapse: collapse; } td, th { padding: .3rem .8rem; border-bottom: 1px solid #ddd; text-align: left; }
   </style>
 {% endblock %}

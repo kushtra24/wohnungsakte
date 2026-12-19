@@ -23,7 +23,7 @@ def fake_quality(ok: bool):
 
 
 def fake_classify(item_id: str):
-    return lambda imgs, options: llm.Classification(item_id=item_id, confidence=0.9, reason="Test")
+    return lambda imgs, options, *_: llm.Classification(item_id=item_id, confidence=0.9, reason="Test")
 
 
 def test_good_document_pauses_for_review_then_confirms(env, monkeypatch):
@@ -71,12 +71,26 @@ def test_model_error_can_be_retried(env, monkeypatch):
 def test_ticked_permanent_any_year_yearly_same_year():
     items = load_rules()
     docs = [
-        {"status": "confirmed", "item_id": "kaufvertrag", "year": 2025},          # permanent
-        {"status": "confirmed", "item_id": "mieteingaenge", "year": 2025},        # yearly, other year
-        {"status": "confirmed", "item_id": "betriebskostenabrechnung", "year": 2026},
-        {"status": "review", "item_id": "mietvertrag", "year": 2026},             # not confirmed
+        {"status": "confirmed", "item_id": "kaufvertrag", "year": 2025, "fields_status": "confirmed"},  # permanent
+        {"status": "confirmed", "item_id": "mieteingaenge", "year": 2025, "fields_status": None},  # yearly, other year
+        {"status": "confirmed", "item_id": "betriebskostenabrechnung", "year": 2026, "fields_status": None},
+        {"status": "review", "item_id": "mietvertrag", "year": 2026, "fields_status": None},       # type not confirmed
+        {"status": "confirmed", "item_id": "kaufnebenkosten", "year": 2025, "fields_status": "review"},  # values not
     ]
     assert store.ticked(items, docs, 2026) == {"kaufvertrag", "betriebskostenabrechnung"}
+
+
+def test_todo_lists_what_waits_for_the_user():
+    docs = [
+        {"id": 1, "status": "confirmed", "fields_status": "review"},
+        {"id": 2, "status": "retake", "fields_status": None},
+        {"id": 3, "status": "confirmed", "fields_status": "confirmed"},
+        {"id": 4, "status": "review", "fields_status": None},
+        {"id": 5, "status": "confirmed", "fields_status": "error"},
+        {"id": 6, "status": "rejected", "fields_status": None},
+    ]
+    assert {k: [d["id"] for d in v] for k, v in store.todo(docs).items()} == {
+        "values": [1], "type": [4], "retake": [2], "error": [5]}
 
 
 def fake_extract(values: dict):
@@ -194,3 +208,32 @@ def test_tax_year_of_a_document_can_be_changed(tmp_path, monkeypatch):
     assert client.post(f"/documents/{doc}/year", data={"year": 2026}, follow_redirects=False).status_code == 303
     assert store.get(app_mod.db, doc)["year"] == 2026
     assert client.post(f"/documents/{doc}/year", data={"year": 26}).status_code == 400
+
+
+def test_any_document_can_be_rejected(tmp_path, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    monkeypatch.setenv("WOHNUNGSAKTE_DATA", str(tmp_path))
+    from wohnungsakte import app as app_mod
+
+    monkeypatch.setattr(app_mod, "db", store.connect())
+    doc = store.add_document(app_mod.db, 2025, [b"p1"])
+    store.update(app_mod.db, doc, status="confirmed", item_id="mietvertrag", fields_status="review")
+    client = TestClient(app_mod.app)
+    assert "/reject" in client.get(f"/documents/{doc}").text
+    assert client.post(f"/documents/{doc}/reject", follow_redirects=False).status_code == 303
+    assert store.get(app_mod.db, doc)["status"] == "rejected"
+    assert store.todo(store.all_documents(app_mod.db)) == {}
+    assert "/reject" not in client.get(f"/documents/{doc}").text
+
+
+def test_confirmed_values_can_be_corrected_later(env, monkeypatch):
+    import json
+
+    db, graph = env
+    # made-up: the model read the total of all flats instead of the owner's flat
+    doc = add_confirmed(db, graph, monkeypatch, "versteigerung", {"meistbot": "340.000,00", "zuschlagsdatum": "1.10.2025"})
+    intake.save_values(db, doc, {"meistbot": "88.000,00", "zuschlagsdatum": "1.10.2025"})
+    fields = {f["name"]: f for f in json.loads(store.get(db, doc)["fields"])}
+    assert fields["meistbot"]["value"] == "88.000,00" and fields["meistbot"].get("corrected")
+    assert not fields["zuschlagsdatum"].get("corrected") and store.get(db, doc)["fields_status"] == "confirmed"

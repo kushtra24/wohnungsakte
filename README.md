@@ -84,7 +84,12 @@ on this computer only.
    Each chat is a conversation: "Verlauf" lists the earlier ones, click one to read it and ask follow-ups
    there (the model sees its recent turns), or search all past questions and answers. Notes from every
    conversation are searched for each question, also in a new one.
-6. **Eval** (`/labels`): label photos in `<data>/photos/`, then run
+6. **E1b and E1** (`/e1b`, `/e1`): answer the questions the app can't fill itself (name, SV number, address of
+   the flat, rent received, costs, number of employers). Answers are shared by both forms; personal data is
+   saved once and reused next year. The app adds the AfA, the purchase costs and the rental result (KZ 370).
+   Save the blank forms from the BMF as `<data>/E1.pdf` and `<data>/E1b.pdf` to download them pre-filled;
+   the table on each page also works for FinanzOnline.
+7. **Eval** (`/labels`): label photos in `<data>/photos/`, then run
 
    ```bash
    uv run --env-file .env python -m wohnungsakte.evaluation

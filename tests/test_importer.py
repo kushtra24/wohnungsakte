@@ -18,7 +18,7 @@ def env(tmp_path, monkeypatch):
 def fake_model(monkeypatch):
     monkeypatch.setattr(llm, "check_quality", lambda imgs: llm.Quality(
         pages=[llm.PageQuality(page=i + 1, ok=True, problem="") for i in range(len(imgs))]))
-    monkeypatch.setattr(llm, "classify", lambda imgs, o: llm.Classification(item_id="sonstiges", confidence=.3, reason="?"))
+    monkeypatch.setattr(llm, "classify", lambda imgs, o, *_: llm.Classification(item_id="sonstiges", confidence=.3, reason="?"))
     monkeypatch.setattr(llm, "extract", lambda imgs, spec: [llm.Field(name=k, value="1,00", page=1, quote="q") for k in spec])
 
 

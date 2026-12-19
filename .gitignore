@@ -5,3 +5,10 @@ __pycache__/
 .idea/
 *.db
 /notes/*
+
+# data that belongs in $WOHNUNGSAKTE_DATA, never in the repo
+/notes/
+/documents/
+/photos/
+/eval/
+profile.yaml

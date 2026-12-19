@@ -40,12 +40,19 @@
 - id: kaufvertrag
   title: Kaufvertrag
   why: Kaufpreis und Grund-/Gebäudeaufteilung, Basis der AfA
-  when: {rented: true}
+  when: {rented: true, auction: false}
+  kind: permanent
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: versteigerung
+  title: Gerichtsunterlagen der Versteigerung (Bezirksgericht, z.B. Zuschlag, Meistbot)
+  why: Bei Erwerb in der Zwangsversteigerung statt Kaufvertrag. Meistbot und Zuschlagsdatum, Basis der AfA
+  when: {rented: true, auction: true}
   kind: permanent
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
 
 - id: kaufnebenkosten
-  title: Belege Kaufnebenkosten (Notar/Treuhand, Grundbucheintragung, Grunderwerbsteuer, Makler)
+  title: Belege Kaufnebenkosten (Notar/Treuhand, Grundbucheintragung, Grunderwerbsteuer, Makler, Gerichtsgebühren)
   why: Erhöhen die Anschaffungskosten und damit die AfA-Basis (Gebäudeanteil)
   when: {rented: true}
   kind: permanent
@@ -84,6 +91,14 @@
   why: Tatsächliche Kosten des Jahres, Nachzahlung oder Gutschrift
   when: {rented: true}
   kind: yearly
+  source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+
+- id: hv_schreiben
+  title: Sonstige Schreiben der Hausverwaltung (Erhaltung, Sanierung, Eigentümerversammlung)
+  why: Geplante Arbeiten und Beschlüsse; daraus können Reparatur- oder Instandsetzungskosten werden, bitte prüfen
+  when: {rented: true}
+  kind: yearly
+  optional: true
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
 
 - id: versicherung

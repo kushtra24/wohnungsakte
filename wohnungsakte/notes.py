@@ -12,8 +12,8 @@ from collections.abc import Callable
 from datetime import date
 
 from . import answer as answer_mod
-from . import llm, overview, rag, store
-from .checkliste import Profile, checklist, load_rules
+from . import e1, llm, overview, rag, store
+from .checkliste import Profile, checklist, document_types
 
 RECENT_TURNS = 6
 
@@ -96,7 +96,7 @@ def akte_text(db, profile: Profile | None, year: int | None = None) -> str:
     out.append(f"PROFIL: {profile.model_dump_json()}")
 
     docs = store.all_documents(db)
-    titles = {r.id: r.title for r in load_rules()}
+    titles = document_types()
     out.append("\nDOKUMENTE:")
     for d in docs:
         line = f"- Dokument #{d['id']}: {titles.get(d['item_id'], d['item_id'] or '?')}, Steuerjahr {d['year']}, Status {d['status']}"
@@ -111,6 +111,10 @@ def akte_text(db, profile: Profile | None, year: int | None = None) -> str:
     out.append("(Erledigt erst, wenn der Nutzer Typ und Werte eines Dokuments bestätigt hat.)")
     out += [f"- {'erledigt' if i.id in done else 'fehlt'}: {i.title}{' (falls zutreffend)' if i.optional else ''}"
             f" | Hinweis: {i.why} | Quelle: {i.source}" for i in items]
+
+    for y in (year - 1, year):  # answers from the E1 questions (without tax/SV number, phone)
+        if text := e1.chat_text(db, y):
+            out += [f"\nANGABEN DES NUTZERS FÜR {y} (Seiten /e1 und /e1b):", text]
 
     o = overview.afa_overview(db, profile, year)
     out.append("\nAFA (berechnet von der App, Seite /afa):")

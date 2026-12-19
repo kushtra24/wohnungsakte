@@ -3,6 +3,18 @@
   {% if missing %}
     <p>Kein Profil gefunden. Lege <code>{{ missing }}</code> an (Vorlage: <code>profile.example.yaml</code>).</p>
   {% else %}
+    {% if todo %}
+      <div class="box todo">
+        <h3>Zu erledigen</h3>
+        {% set what = {"values": "Werte prüfen und bestätigen", "type": "Dokumenttyp bestätigen",
+                       "retake": "Neu fotografieren", "error": "Fehler, nochmal versuchen"} %}
+        {% for key, ds in todo.items() %}
+          <p><strong>{{ what[key] }} ({{ ds|length }}):</strong>
+            {% for d in ds %}<a href="/documents/{{ d.id }}">#{{ d.id }} {{ titles.get(d.item_id, d.item_id or "?") }}</a>{% if not loop.last %} · {% endif %}{% endfor %}</p>
+        {% endfor %}
+      </div>
+    {% endif %}
+
     <h2>Checkliste Steuerjahr {{ year }}</h2>
     <p><a href="?year={{ year - 1 }}">← {{ year - 1 }}</a> · <a href="?year={{ year + 1 }}">{{ year + 1 }} →</a>
        · <strong>{{ done|length }} / {{ items|length }}</strong> erledigt</p>
@@ -33,11 +45,14 @@
         {% for d in docs %}
           <li><a href="/documents/{{ d.id }}">#{{ d.id }}</a>
             {{ titles.get(d.item_id, d.item_id or "—") }} · {{ d.year }} · {{ d.pages }} S.
-            · <strong>{{ {"processing": "in Arbeit", "error": "Fehler", "retake": "neu fotografieren",
-                          "review": "bitte prüfen", "confirmed": "bestätigt", "rejected": "verworfen"}[d.status] }}</strong>
+            · <strong>{% if d.status == "confirmed" and d.fields_status == "review" %}<span class="warn">Werte prüfen</span>
+                      {% elif d.status == "confirmed" and d.fields_status == "error" %}<span class="warn">Fehler beim Auslesen</span>
+                      {% else %}{{ {"processing": "in Arbeit", "error": "Fehler", "retake": "neu fotografieren",
+                          "review": "bitte prüfen", "confirmed": "bestätigt", "rejected": "verworfen"}[d.status] }}{% endif %}</strong>
           </li>
         {% endfor %}
       </ul>
     {% endif %}
   {% endif %}
+  <style>.todo { border-color: #f0b400; background: #fffbea; } .warn { color: #a15c00; }</style>
 {% endblock %}

@@ -10,7 +10,18 @@ from .checkliste import Item
 
 
 def data_dir() -> Path:
-    return Path(os.environ.get("WOHNUNGSAKTE_DATA", "~/work/wohnungsakte-data")).expanduser()
+    # `or`: an empty WOHNUNGSAKTE_DATA= in .env means the default, not the current folder
+    return Path(os.environ.get("WOHNUNGSAKTE_DATA", "").strip() or "~/work/wohnungsakte-data").expanduser()
+
+
+def profile():
+    """The owner's profile from <data>/profile.yaml, or None if there is none yet."""
+    import yaml  # noqa: PLC0415
+
+    from .checkliste import Profile  # noqa: PLC0415
+
+    f = data_dir() / "profile.yaml"
+    return Profile(**yaml.safe_load(f.read_text(encoding="utf-8"))) if f.exists() else None
 
 
 def connect() -> sqlite3.Connection:
@@ -35,6 +46,14 @@ def connect() -> sqlite3.Connection:
             role TEXT NOT NULL,      -- user | assistant
             text TEXT NOT NULL,      -- for attachments: the user's text plus the file's text
             file TEXT                -- stored attachment name in <data>/notes/, if any
+        )""")
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS answers (
+            key TEXT NOT NULL,       -- e.g. person.svnr, vuv.einnahmen (rules/e1_<year>.yaml)
+            year INTEGER NOT NULL,   -- tax year, 0 = for every year (personal data)
+            value TEXT NOT NULL,
+            updated TEXT NOT NULL,
+            PRIMARY KEY (key, year)
         )""")
     db.execute("""
         CREATE TABLE IF NOT EXISTS conversations (
@@ -171,11 +190,39 @@ def confirmed_fields(db: sqlite3.Connection, item_id: str) -> list[tuple[int, di
 
 
 def ticked(items: list[Item], docs: list, year: int) -> set[str]:
-    """Checklist items covered by a confirmed document.
+    """Checklist items covered by a confirmed document whose values (if any) are confirmed too.
     Permanent items count from any year, yearly items only from the same tax year."""
     kinds = {i.id: i.kind for i in items}
     return {
         d["item_id"] for d in docs
-        if d["status"] == "confirmed" and d["item_id"] in kinds
+        if d["status"] == "confirmed" and d["fields_status"] in (None, "confirmed") and d["item_id"] in kinds
         and (kinds[d["item_id"]] == "permanent" or d["year"] == year)
     }
+
+
+def todo(docs: list) -> dict[str, list]:
+    """Documents waiting for the user, by what to do. Empty lists are left out."""
+    docs = [d for d in docs if d["status"] != "rejected"]
+    groups = {
+        "values": [d for d in docs if d["status"] == "confirmed" and d["fields_status"] == "review"],
+        "type": [d for d in docs if d["status"] == "review"],
+        "retake": [d for d in docs if d["status"] == "retake"],
+        "error": [d for d in docs if "error" in (d["status"], d["fields_status"])],
+    }
+    return {k: v for k, v in groups.items() if v}
+
+
+def answers(db: sqlite3.Connection, year: int) -> dict[str, str]:
+    """Saved form answers for a tax year: the ones for every year, overridden by the year's own."""
+    rows = db.execute("SELECT key, value FROM answers WHERE year IN (0, ?) ORDER BY year", (year,)).fetchall()
+    return {r["key"]: r["value"] for r in rows}
+
+
+def save_answer(db: sqlite3.Connection, key: str, year: int, value: str) -> None:
+    """year 0 = for every year. An empty value removes the answer."""
+    if value:
+        db.execute("INSERT OR REPLACE INTO answers (key, year, value, updated) VALUES (?, ?, ?, ?)",
+                   (key, year, value, datetime.now().isoformat(timespec="seconds")))
+    else:
+        db.execute("DELETE FROM answers WHERE key = ? AND year = ?", (key, year))
+    db.commit()

@@ -1,0 +1,4 @@
+# Document types that are not on the checklist. They are kept in the Akte (full text for the chat),
+# but never count as the owner's own document and no values are read from them.
+- id: fremder_kaufvertrag
+  title: Fremder Kaufvertrag (Vorbesitzer oder andere Wohnung im Haus, nicht vom Eigentümer unterschrieben)

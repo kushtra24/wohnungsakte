@@ -19,6 +19,13 @@ land_share:
   why: Grund und Boden wird nicht abgeschrieben. Pauschaler Grundanteil laut Grundanteilverordnung 2016 (BGBl. II Nr. 99/2016); Abweichung nur mit Gutachten
   source: https://www.bmf.gv.at/steuern/immobilien-grundstuecke/vermietung-verpachtung/absetzung-fuer-abnutzung-bei-vuv.html  # TODO: link the Verordnung on RIS
 
+# Which confirmed document value is the purchase price (Kaufpreis / Meistbot), first found wins.
+purchase_price:
+  kaufvertrag: kaufpreis
+  versteigerung: meistbot
+purchase_price_why: Anschaffungskosten sind der Kaufpreis, bei Erwerb in der Zwangsversteigerung das Meistbot, jeweils plus Nebenkosten. Bitte prüfen, ob übernommene Lasten dazukommen
+purchase_price_source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf  # TODO: Randzahl der EStR zur Versteigerung
+
 # Purchase costs that are part of the Anschaffungskosten (and so split into land and building like the price).
 capitalised_costs:
   grunderwerbsteuer: Grunderwerbsteuer

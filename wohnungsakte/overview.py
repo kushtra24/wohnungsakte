@@ -20,16 +20,21 @@ def afa_overview(db, profile: Profile, year: int) -> dict:
     rules = afa.load_rules()
     missing, warnings = [], []
 
-    kv = store.confirmed_fields(db, "kaufvertrag")
+    # Kaufvertrag, or the court documents of an auction (rules/afa.yaml: purchase_price)
+    item_id = "versteigerung" if profile.auction else "kaufvertrag"
+    field = rules["purchase_price"][item_id]
+    title = "Gerichtsunterlagen der Versteigerung" if profile.auction else "Kaufvertrag"
+    kv = [(d, f) for d, f in store.confirmed_fields(db, item_id) if f.get(field, {}).get("value")] \
+        or store.confirmed_fields(db, item_id)
     if len(kv) > 1:
-        warnings.append(f"{len(kv)} Kaufverträge bestätigt, verwendet wird der zuletzt hochgeladene.")
+        warnings.append(f"{len(kv)} Dokumente „{title}“ mit Preis bestätigt, verwendet wird das zuletzt hochgeladene.")
     kv_doc, kv_fields = max(kv) if kv else (None, {})
-    price = _eur(kv_fields.get("kaufpreis"), "Kaufpreis", warnings)
+    price = _eur(kv_fields.get(field), field.capitalize(), warnings)
     furniture = _eur(kv_fields.get("inventar"), "Inventar", warnings) or Decimal(0)
     if not kv:
-        missing.append("Kaufvertrag hochladen, Typ bestätigen und Werte prüfen.")
+        missing.append(f"{title} hochladen, Typ bestätigen und Werte prüfen.")
     elif price is None:
-        missing.append("Kaufpreis im Kaufvertrag fehlt.")
+        missing.append(f"{field.capitalize()} fehlt in „{title}“ (Dokument #{kv_doc}).")
     if furniture:
         warnings.append("Inventar im Kaufpreis: wird herausgerechnet, eigene AfA dafür ist noch nicht unterstützt.")
 
@@ -52,7 +57,8 @@ def afa_overview(db, profile: Profile, year: int) -> dict:
                                profile.land_share_override)
 
     result = {"rules": rules, "missing": missing, "warnings": warnings, "price": price, "furniture": furniture,
-              "costs": costs, "cost_sources": cost_sources, "kv_doc": kv_doc, "share": share, "year": year}
+              "costs": costs, "cost_sources": cost_sources, "kv_doc": kv_doc, "price_label": "Meistbot" if profile.auction else "Kaufpreis",
+              "price_title": title, "share": share, "year": year}
     if price is not None and share is not None:
         b = afa.basis(price, costs, share, furniture)
         first = profile.rental_start.year

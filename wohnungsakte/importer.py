@@ -18,10 +18,7 @@ import sqlite3
 from datetime import date
 from pathlib import Path
 
-import yaml
-
 from . import evaluation, intake, notes, rag, store
-from .checkliste import Profile
 
 
 def import_photos(db, graph, year: int) -> None:
@@ -89,7 +86,9 @@ def main() -> None:
     if args.emails:
         import_emails(db, args.emails)
     if args.photos:
-        profile = Profile(**yaml.safe_load((store.data_dir() / "profile.yaml").read_text(encoding="utf-8")))
+        profile = store.profile()
+        if profile is None:
+            raise SystemExit(f"Kein Profil: {store.data_dir() / 'profile.yaml'} anlegen (Vorlage profile.example.yaml)")
         graph = intake.build(db, sqlite3.connect(store.data_dir() / "checkpoints.db", check_same_thread=False))
         import_photos(db, graph, args.year or profile.rental_start.year)
 

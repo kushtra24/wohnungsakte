@@ -10,13 +10,14 @@ Run:  uv run --env-file .env python -m wohnungsakte.evaluation [--model gemini-.
 import argparse
 import json
 from collections import Counter
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 from pathlib import Path
 
 import yaml
 
 from . import llm, store
-from .checkliste import load_rules
+from .checkliste import document_types, owner_hint
 
 IGNORE = "ignorieren"
 PHOTO_TYPES = (".jpg", ".jpeg", ".png", ".webp")
@@ -64,6 +65,46 @@ def save_labels(docs: list[dict]) -> None:
     (eval_dir() / "labels.yaml").write_text(yaml.safe_dump(docs, allow_unicode=True, sort_keys=False), encoding="utf-8")
 
 
+def load_ignored() -> set[str]:
+    f = eval_dir() / "ignored.yaml"
+    return set(yaml.safe_load(f.read_text(encoding="utf-8")) or []) if f.exists() else set()
+
+
+def save_ignored(names: set[str]) -> None:
+    eval_dir().mkdir(parents=True, exist_ok=True)
+    (eval_dir() / "ignored.yaml").write_text(yaml.safe_dump(sorted(names), allow_unicode=True), encoding="utf-8")
+
+
+def load_suggestions() -> dict[str, str]:
+    f = eval_dir() / "suggestions.yaml"
+    return (yaml.safe_load(f.read_text(encoding="utf-8")) or {}) if f.exists() else {}
+
+
+def suggest(workers: int = 8) -> tuple[int, int]:
+    """Model's type for every photo without label or suggestion, one photo at a time, saved to
+    <data>/eval/suggestions.yaml. Only prefills /labels: the user still checks every photo.
+    Returns (new suggestions, failed photos)."""
+    done = load_suggestions()
+    labelled = {p for d in load_labels() for p in d["pages"]}
+    todo = [n for n in photos() if n not in labelled and n not in done and n not in load_ignored()]
+    p = store.profile()
+    options, hint = document_types(p), owner_hint(p)
+
+    def one(name: str) -> str | None:
+        try:
+            return llm.classify([(photos_dir() / name).read_bytes()], options, hint).item_id
+        except Exception:  # noqa: BLE001  one bad photo must not stop the rest; it just stays open
+            return None
+
+    with ThreadPoolExecutor(workers) as pool:
+        got = dict(zip(todo, pool.map(one, todo)))
+    done |= {n: t for n, t in got.items() if t}
+    eval_dir().mkdir(parents=True, exist_ok=True)
+    (eval_dir() / "suggestions.yaml").write_text(yaml.safe_dump(done, allow_unicode=True), encoding="utf-8")
+    failed = sum(t is None for t in got.values())
+    return len(got) - failed, failed
+
+
 def score(results: list[dict]) -> dict:
     """results: [{expected, predicted, quality_ok, ...}] -> summary numbers."""
     n = len(results)
@@ -90,12 +131,13 @@ def run(model: str | None = None) -> Path:
     labels = load_labels()
     if not labels:
         raise SystemExit(f"No labels yet: label your photos at /labels (saved to {eval_dir() / 'labels.yaml'})")
-    options = {r.id: r.title for r in load_rules()}
+    p = store.profile()
+    options, hint = document_types(p), owner_hint(p)
     results = []
     for i, doc in enumerate(labels, 1):
         images = [(photos_dir() / p).read_bytes() for p in doc["pages"]]
         q = llm.check_quality(images)
-        c = llm.classify(images, options)
+        c = llm.classify(images, options, hint)
         r = {"pages": doc["pages"], "expected": doc["item_id"], "predicted": c.item_id,
              "confidence": c.confidence, "reason": c.reason,
              "quality_ok": all(p.ok for p in q.pages),
