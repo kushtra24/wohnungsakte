@@ -6,8 +6,9 @@ from urllib.parse import urlencode
 
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
-from PIL import Image, ImageOps
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from . import e1, evaluation, intake, notes, overview, store
 from .checkliste import Profile, checklist, document_types
@@ -37,6 +38,16 @@ def _doc(doc_id: int):
     if d is None:
         raise HTTPException(404)
     return d
+
+
+def _make_thumb(src: Path, thumb: Path) -> Path:
+    """Small JPEG of a photo, made once."""
+    if not thumb.exists():
+        thumb.parent.mkdir(parents=True, exist_ok=True)
+        im = ImageOps.exif_transpose(Image.open(src)).convert("RGB")
+        im.thumbnail((400, 400))
+        im.save(thumb, "JPEG", quality=80)
+    return thumb
 
 
 def _profile() -> Profile | None:
@@ -238,13 +249,7 @@ async def save_labels(request: Request):
 def thumb(name: str):
     if name not in evaluation.photos():  # also blocks path tricks like ../
         raise HTTPException(404)
-    t = evaluation.eval_dir() / "thumbs" / name
-    if not t.exists():
-        t.parent.mkdir(parents=True, exist_ok=True)
-        im = ImageOps.exif_transpose(Image.open(evaluation.photos_dir() / name)).convert("RGB")
-        im.thumbnail((400, 400))
-        im.save(t, "JPEG", quality=80)
-    return FileResponse(t)
+    return FileResponse(_make_thumb(evaluation.photos_dir() / name, evaluation.eval_dir() / "thumbs" / name))
 
 
 @app.post("/documents/{doc_id}/year")
@@ -280,3 +285,72 @@ def retry(doc_id: int):
         raise HTTPException(409)
     intake.start(graph, db, doc_id, retry=True)
     return RedirectResponse(f"/documents/{doc_id}", status_code=303)
+
+
+# --- Vue frontend (frontend/, built with `npm run build`): JSON under /api, the app itself under /app.
+# The template pages above stay until each one has its Vue page.
+
+DIST = Path(__file__).parent.parent / "frontend" / "dist"
+
+
+def _doc_json(d, state: str, titles: dict[str, str]) -> dict:
+    return {
+        "id": d["id"], "year": d["year"], "files": d["pages"], "state": state, "note": d["note"],
+        "type": titles.get(d["item_id"], d["item_id"]),
+        "values": len(json.loads(d["fields"])) if d["fields"] else 0,
+        "has_thumb": store.page_path(d["id"], 0).suffix != ".pdf",
+    }
+
+
+@app.get("/api/dashboard")
+def api_dashboard(year: int = date.today().year):
+    profile = _profile()
+    if profile is None:
+        return {"year": year, "profile_missing": True, "items": [], "documents": [], "todo": []}
+    items = checklist(profile, year)
+    docs = store.all_documents(db)
+    done = store.ticked(items, docs, year)
+    todo = store.todo(docs)
+    states = {d["id"]: key for key, ds in todo.items() for d in ds}  # values | type | retake | error
+    titles = document_types()
+    out = {d["id"]: _doc_json(d, states.get(d["id"], d["status"]), titles) for d in docs}
+    return {
+        "year": year, "profile_missing": False,
+        "items": [{**i.model_dump(include={"id", "title", "why", "kind", "optional", "source"}), "done": i.id in done}
+                  for i in items],
+        "documents": list(out.values()),
+        "todo": [out[d["id"]] for ds in todo.values() for d in ds],
+    }
+
+
+@app.post("/api/documents", status_code=201)
+def api_upload(pages: list[UploadFile], year: int = Form(..., ge=2000, le=2100)):
+    """All files of one upload are the pages of one document, in the order chosen."""
+    files = [data for p in pages if (data := p.file.read())]
+    if not files:
+        raise HTTPException(400, "Keine Dateien ausgewählt")
+    doc_id = store.add_document(db, year, files)
+    intake.start(graph, db, doc_id)
+    return {"id": doc_id}
+
+
+@app.get("/api/documents/{doc_id}/thumb")
+def api_thumb(doc_id: int):
+    _doc(doc_id)
+    src = store.page_path(doc_id, 0)
+    try:
+        return FileResponse(_make_thumb(src, src.parent / "thumb.jpg"))
+    except (UnidentifiedImageError, FileNotFoundError):  # a PDF or a broken file: the app shows an icon
+        raise HTTPException(404) from None
+
+
+app.mount("/app/assets", StaticFiles(directory=DIST / "assets", check_dir=False))
+
+
+@app.get("/app")
+@app.get("/app/{path:path}")
+def vue_app(path: str = ""):
+    """Every other /app address is a page of the Vue router."""
+    if not (DIST / "index.html").exists():
+        raise HTTPException(404, "Frontend nicht gebaut: cd frontend && npm install && npm run build")
+    return FileResponse(DIST / "index.html")

@@ -45,7 +45,7 @@ Out of scope (say so in the UI, don't guess):
 
 ## Stack
 
-Python 3.12, uv, pydantic, FastAPI + Jinja2 (+ HTMX), SQLite, pytest, LangGraph (intake flow with
+Python 3.12, uv, pydantic, FastAPI, Vue 3 + Vite + Tailwind (`frontend/`, replacing the Jinja2 pages one by one), SQLite, pytest, LangGraph (intake flow with
 `interrupt` for review and a SQLite checkpointer), Gemini via one module (`wohnungsakte/llm.py`).
 UI language German, code and README English.
 

@@ -12,3 +12,7 @@ __pycache__/
 /photos/
 /eval/
 profile.yaml
+
+# frontend build
+node_modules/
+/frontend/dist/

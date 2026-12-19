@@ -65,6 +65,15 @@ units in the building).
 uv run --env-file .env uvicorn wohnungsakte.app:app --reload --host 0.0.0.0
 ```
 
+The new Vue interface (so far login and Checkliste) needs Node 22+ and one build, then it is at
+<http://localhost:8000/app>:
+
+```bash
+cd frontend && npm install && npm run build
+```
+
+Its login is a demo: any input works and it does not protect anything.
+
 Open <http://localhost:8000>. `--host 0.0.0.0` lets your phone reach the app on the same Wi-Fi at
 `http://<your-computer-ip>:8000`, so you can photograph documents directly. Leave it out to keep the app
 on this computer only.

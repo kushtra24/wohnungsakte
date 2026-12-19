@@ -8,6 +8,8 @@ it holds the scope and the decisions.
 - Run tests: `uv run pytest`
 - Run the app: `uv run --env-file .env uvicorn wohnungsakte.app:app --reload --host 0.0.0.0`
   (`0.0.0.0` so the phone can reach it on the local Wi-Fi)
+- Frontend (`cd frontend`, once `npm install`): `npm run build` → served by the app at `/app`;
+  `npm run dev` → <http://localhost:5173/app/> with live reload, needs the app running on :8000
 - Run the eval (sends the labelled real photos to Gemini; only the user runs it on real data):
   `uv run --env-file .env python -m wohnungsakte.evaluation [--model gemini-...]`
 - Import labelled photos / an .eml folder (the user runs it on real data): `uv run --env-file .env python -m wohnungsakte.importer --photos [--year Y] | --emails DIR`
@@ -44,6 +46,14 @@ it holds the scope and the decisions.
     Anschaffungskosten 9409/9410, Gebäudeanteil, result (KZ 370). Fills `<data>/E1.pdf` / `<data>/E1b.pdf` with pypdf
   - `evaluation.py`: labels (`/labels` page) + eval runner, results in `<data>/eval/results/`
   - `app.py`: FastAPI routes, `templates/`
+- `frontend/` – Vue 3 (plain JS, JSDoc types, `@` = `src/`), Vite, Tailwind 4 (design tokens in `src/style.css`).
+  Mobile first. Replaces the templates page by page; links to pages not in Vue yet are `href`s in `navItems.js`
+  - `components/base/` used by any page, `components/layout/` header, nav, page shell
+  - `pages/<page>/`: the page, its `sections/` and its own `components/`; move a component to `base/` when a
+    second page needs it
+  - `api/`: all calls to `/api/*` (JSON routes at the end of `app.py`, tested in `tests/test_api.py`)
+  - Icons: add the import in `components/base/icons.js`. Fonts and icons are bundled, no CDN
+  - Placeholders: `useAuth` (fake login, protects nothing), `useFlats` (made-up flats, no effect on the data)
 - Tests never call a real API: `tests/conftest.py` clears the keys, fakes `llm.transcribe`/`llm.embed`
   and the Claude/DeepSeek providers; patch `llm.check_quality` / `llm.classify` / `llm.chat` as needed.
 - `rules/` – tax rules as YAML. Every rule needs an official `source` URL. German content, English keys.
