@@ -1,4 +1,4 @@
-# Wohnungsakte – Spec
+# Woonaktis – Spec
 
 A local-first assistant for a private individual in Austria who owns and rents out a flat.
 It collects the documents, tells you what the tax return needs, and (later) prepares the

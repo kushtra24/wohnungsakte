@@ -19,7 +19,7 @@ from starlette.background import BackgroundTask
 from . import backup, bank, bookings, e1, evaluation, intake, notes, overview, store
 from .checkliste import Profile, checklist, document_types
 
-app = FastAPI(title="Wohnungsakte")
+app = FastAPI(title="Woonaktis")
 templates = Jinja2Templates(directory=Path(__file__).parent / "templates")
 
 
@@ -656,7 +656,7 @@ def api_backup(request: Request):
     if not _is_local(request):
         raise HTTPException(403, "Das Backup geht nur am Computer, auf dem die App läuft")
     path = backup.create()
-    return FileResponse(path, filename=f"wohnungsakte-backup-{date.today():%Y-%m-%d}.zip", media_type="application/zip",
+    return FileResponse(path, filename=f"woonaktis-backup-{date.today():%Y-%m-%d}.zip", media_type="application/zip",
                         headers={"Cache-Control": "no-store"}, background=BackgroundTask(path.unlink, missing_ok=True))
 
 

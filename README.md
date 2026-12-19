@@ -1,4 +1,4 @@
-# Wohnungsakte
+# Woonaktis
 
 A local-first assistant for a private person in Austria who owns and rents out a flat.
 It collects the paperwork (photos or PDFs), tells you which documents the income tax return

@@ -17,9 +17,9 @@ const menuOpen = ref(false)
       <RouterLink
         :to="{ name: 'dashboard' }"
         :class="{ 'hidden lg:block': $slots.default }"
-        aria-label="Wohnungsakte, zur Checkliste"
+        aria-label="Woonaktis, zur Checkliste"
       >
-        <AppLogo />
+        <AppLogo class="h-9 w-auto" />
       </RouterLink>
       <!-- phone: own row below; from sm on next to the logo -->
       <div class="order-last flex w-full items-start gap-2 sm:order-none sm:w-auto">

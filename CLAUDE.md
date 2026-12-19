@@ -1,4 +1,4 @@
-# Wohnungsakte
+# Woonaktis (code and data folder: `wohnungsakte`)
 
 Local-first assistant for an Austrian rental-flat owner's paperwork and E1/E1b. Read `SPEC.md` first;
 it holds the scope and the decisions.

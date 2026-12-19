@@ -74,7 +74,7 @@ router.beforeEach((to) => {
 })
 
 router.afterEach((to) => {
-  document.title = `${to.meta.title} · Wohnungsakte`
+  document.title = `${to.meta.title} · Woonaktis`
 })
 
 export default router
