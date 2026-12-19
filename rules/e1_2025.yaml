@@ -18,7 +18,7 @@ pdf_title_contains: "2025"
 source: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E1
 help: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E2   # Ausfüllhilfe E2
 # Ergebnis Vermietung = Einnahmen minus Werbungskosten (Überschuss, § 2 Abs. 4 Z 2 EStG); AfA is a Werbungskosten
-vuv_result_source: https://www.bmf.gv.at/steuern/immobilien-grundstuecke/vermietung-verpachtung/absetzung-fuer-abnutzung-bei-vuv.html
+vuv_result_source: https://www.bmf.gv.at/themen/steuern/immobilien-grundstuecke/vermietung-verpachtung/absetzung-fuer-abnutzung-bei-vuv.html
 fixed:
   CheckboxFA: "1"   # An das Finanzamt Österreich (not Großbetriebe)
 
@@ -106,8 +106,8 @@ fields:
      pdf: Zahl104_10, type: eur, per_year: true, when: {employed: true}}
 
   # --- 17. Vermietung und Verpachtung ---
-  - {key: vuv.afa, section: "17. Vermietung (aus der Beilage E1b)", label: "AfA des Jahres (berechnet, Seite /afa)", type: eur,
+  - {key: vuv.afa, section: "17. Vermietung (aus der Beilage E1b)", label: "AfA des Jahres (berechnet, Seite AfA)", type: eur,
      computed: afa, when: {rented: true}}
-  - {key: vuv.ergebnis, section: "17. Vermietung (aus der Beilage E1b)", label: "17.1 Ergebnis aus der Beilage E1b",
+  - {key: vuv.ergebnis, section: "17. Vermietung (aus der Beilage E1b)", label: "17.1 Ergebnis aus der Beilage E1b", kz: "370",
      pdf: [Zahl123, Zahl131], type: eur, computed: vuv_result, when: {rented: true},
      hint: "Einnahmen minus Werbungskosten inkl. AfA; ein Verlust ist negativ. Einnahmen und Kosten trägst du auf der Seite E1b ein."}

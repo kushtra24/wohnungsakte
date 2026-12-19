@@ -1,0 +1,36 @@
+# Categories of the page "Einnahmen & Ausgaben" and the E1b field each one adds to.
+#
+# group     income | cost | none (noted, but not part of the tax return)
+# key       field in rules/e1b_<year>.yaml, the sum of the year's entries goes there
+# why       shown when entering
+# source    official source for where it belongs
+source: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E1b
+categories:
+  - {id: miete, label: Miete, group: income, key: vuv.einnahmen,
+     why: "Was der Mieter überwiesen hat, auch wenn Betriebskosten schon darin enthalten sind."}
+  - {id: bk_mieter, label: Betriebskosten vom Mieter, group: income, key: vuv.einnahmen,
+     why: "Nur wenn der Mieter sie getrennt von der Miete zahlt. Sie zählen als Einnahme."}
+  - {id: betriebskosten, label: Betriebskosten und Verwaltung, group: cost, key: vuv.werbungskosten,
+     why: "Zahlungen an die Hausverwaltung, aber ohne den Anteil für die Rücklage."}
+  - {id: grundsteuer, label: Grundsteuer, group: cost, key: vuv.werbungskosten,
+     why: "Nur wenn du sie selbst zahlst und sie nicht schon in den Betriebskosten steckt."}
+  - {id: versicherung, label: Versicherung, group: cost, key: vuv.werbungskosten,
+     why: "Nur Versicherungen, die du selbst für diese Wohnung zahlst."}
+  - {id: reparatur, label: Reparatur, group: cost, key: vuv.instandhaltung,
+     why: "Laufende Reparaturen. Größere Erneuerungen, z.B. neue Fenster, müssen auf 15 Jahre verteilt werden und gehören nicht hierher, bitte prüfen."}
+  - {id: zinsen, label: Kreditzinsen, group: cost, key: vuv.zinsen,
+     why: "Nur Zinsen und Kreditgebühren, nicht die Tilgung."}
+  - {id: sonstiges, label: Sonstige Kosten, group: cost, key: vuv.werbungskosten,
+     why: "Andere Kosten der Vermietung, z.B. Inserate."}
+  - {id: ruecklage, label: Rücklage, group: none,
+     why: "Nur zum Merken. Meist erst absetzbar, wenn die Hausverwaltung das Geld ausgibt, bitte prüfen."}
+  - {id: kaution, label: Kaution, group: none,
+     why: "Nur zum Merken. Die Kaution ist keine Miete."}
+
+# Documents whose confirmed values can become an entry: category, value with the amount, values for the description.
+# minus: this value is a credit and counts negative.
+documents:
+  reparaturen: {category: reparatur, amount: betrag, text: [firma, datum]}
+  versicherung: {category: versicherung, amount: betrag, text: [firma, datum]}
+  grundsteuerbescheid: {category: grundsteuer, amount: jahresbetrag, text: [datum]}
+  betriebskostenabrechnung: {category: betriebskosten, amount: nachzahlung, minus: guthaben, text: [datum]}

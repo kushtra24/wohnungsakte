@@ -15,6 +15,9 @@
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
 
+  --color-highlight: #fef08a;
+  --color-on-highlight: #422006;
+
   --color-primary: #00288e;
   --color-on-primary: #ffffff;
   --color-primary-container: #1e40af;

@@ -1,5 +1,5 @@
 <script setup>
-defineProps({ as: { type: String, default: 'div' } })
+defineProps({ as: { type: [String, Object], default: 'div' } })
 </script>
 
 <template>

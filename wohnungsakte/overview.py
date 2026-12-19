@@ -58,10 +58,11 @@ def afa_overview(db, profile: Profile, year: int) -> dict:
 
     result = {"rules": rules, "missing": missing, "warnings": warnings, "price": price, "furniture": furniture,
               "costs": costs, "cost_sources": cost_sources, "kv_doc": kv_doc, "price_label": "Meistbot" if profile.auction else "Kaufpreis",
-              "price_title": title, "share": share, "year": year}
+              "price_title": title, "price_docs": sorted(d for d, _ in kv), "share": share, "year": year}
     if price is not None and share is not None:
         b = afa.basis(price, costs, share, furniture)
         first = profile.rental_start.year
         result |= {"basis": b, "schedule": afa.schedule(
-            rules, b["building"], profile.purchase_date, first, range(first, max(year, first) + 3))}
+            rules, b["building"], profile.purchase_date, first, range(first, max(year, first) + 3)),
+            "plan": afa.plan(rules, b["building"], profile.purchase_date, first)}
     return result

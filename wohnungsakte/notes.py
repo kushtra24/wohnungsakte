@@ -47,7 +47,15 @@ def is_document_file(name: str) -> bool:
 
 def send(db, profile: Profile | None, text: str, file: tuple[str, bytes] | None = None,
          to_intake: Callable[[bytes, str], int] | None = None, conversation_id: int | None = None) -> int:
-    """Store the user's message (with the attachment's text) and the assistant's answer.
+    """add() + reply(): store the user's message and the assistant's answer. Returns the conversation id."""
+    conversation_id = add(db, text, file, to_intake, conversation_id)
+    reply(db, profile, conversation_id)
+    return conversation_id
+
+
+def add(db, text: str, file: tuple[str, bytes] | None = None,
+        to_intake: Callable[[bytes, str], int] | None = None, conversation_id: int | None = None) -> int:
+    """Store the user's message with the attachment's text.
     The attachment is checked first, so an unsupported file stores nothing.
     to_intake: if given and the attachment is a photo/PDF, it also becomes a document
     (quality check, classification, waiting for the user's confirmation); returns the document id.
@@ -68,7 +76,11 @@ def send(db, profile: Profile | None, text: str, file: tuple[str, bytes] | None 
         own_text = text  # no document: the attachment's text is only searchable through this note
     if own_text.strip():
         rag.index(db, "msg", msg_id, own_text)
+    return conversation_id
 
+
+def reply(db, profile: Profile | None, conversation_id: int) -> None:
+    """Answer the conversation's last message. Can be repeated after a model error: the message is stored already."""
     msgs = store.messages(db, conversation_id)
     history = [(m["role"], m["text"]) for m in msgs[-RECENT_TURNS:]]
     # search with this question first, plus the previous one for follow-ups like "und 2027?"
@@ -78,7 +90,6 @@ def send(db, profile: Profile | None, text: str, file: tuple[str, bytes] | None 
     answer_id = store.add_message(db, "assistant", answer, conversation_id=conversation_id)
     db.execute("UPDATE messages SET model = ? WHERE id = ?", (model, answer_id))
     db.commit()
-    return conversation_id
 
 
 def context(db, profile: Profile | None, hits: list[dict]) -> str:

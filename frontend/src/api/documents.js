@@ -27,5 +27,41 @@ export function uploadDocument(files, year) {
 
 export const thumbUrl = (id) => `/api/documents/${id}/thumb`
 
-// The document page is still the old template page.
-export const documentUrl = (id) => `/documents/${id}`
+/**
+ * @typedef {Object} DocumentField a value read from the document
+ * @property {string} name
+ * @property {string} label
+ * @property {string} value as printed, empty if not found
+ * @property {number} page 1-based, 0 if not found
+ * @property {string} quote
+ * @property {boolean} corrected changed by the user
+ *
+ * @typedef {AkteDocument & {
+ *   item_id: string|null,
+ *   fields_status: 'review'|'confirmed'|'error'|null,
+ *   can_read_values: boolean,
+ *   can_book: boolean, its amount can become an entry in Einnahmen & Ausgaben
+ *   pages: {url: string, pdf: boolean}[],
+ *   fields: DocumentField[],
+ *   options: {id: string, title: string}[],
+ * }} DocumentDetail
+ */
+
+/** @returns {Promise<DocumentDetail>} */
+export const getDocument = (id) => request(`/documents/${id}`)
+
+// Every action answers with the updated document.
+/** @returns {Promise<DocumentDetail>} */
+const act = (id, action, body = {}) =>
+  request(`/documents/${id}/${action}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+
+export const confirmType = (id, itemId, year) => act(id, 'type', { item_id: itemId, year })
+export const changeYear = (id, year) => act(id, 'year', { year })
+export const saveValues = (id, values) => act(id, 'values', { values })
+export const readValues = (id) => act(id, 'read-values')
+export const retryDocument = (id) => act(id, 'retry')
+export const rejectDocument = (id) => act(id, 'reject')

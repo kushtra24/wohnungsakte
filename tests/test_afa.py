@@ -56,6 +56,17 @@ def test_never_more_than_building_value():
     assert sum(s.values()) == D("1000")
 
 
+def test_plan_covers_the_whole_building_value():
+    p = afa.plan(R, D("164100"), date(2025, 11, 15), first_year=2025)
+    assert [(r["first"], r["last"], r["amount"]) for r in p] == [
+        (2025, 2025, D("7384.50")), (2026, 2026, D("4923.00")), (2027, 2087, D("2461.50")), (2088, 2088, D("1641.00"))]
+    assert p[0]["rate"] == D("0.045")
+    for building in ("164100", "99999.99", "33.33"):  # also without the accelerated rates and with ugly rounding
+        p = afa.plan(R, D(building), date(2019, 5, 1), first_year=2019)
+        assert sum(r["amount"] * (r["last"] - r["first"] + 1) for r in p) == D(building)
+    assert afa.plan(R, D(0), date(2025, 1, 1), first_year=2025) == []
+
+
 def test_auction_uses_the_meistbot_and_needs_no_kaufvertrag(tmp_path, monkeypatch):
     import json
     from datetime import date

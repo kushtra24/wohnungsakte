@@ -1,10 +1,9 @@
-// `to` = Vue page, `href` = page still rendered by FastAPI. Change href to `to` when its Vue page exists.
+// E1 and E1b are opened from their entries in the checklist
 export const navItems = [
   { label: 'Checkliste', icon: 'checklist', to: { name: 'dashboard' } },
-  { label: 'AfA', icon: 'calculate', href: '/afa' },
-  { label: 'Chat', icon: 'chat', href: '/chat' },
-  { label: 'E1', icon: 'account_balance', href: '/e1' },
-  { label: 'E1b', icon: 'home_work', href: '/e1b' },
+  { label: 'Buchungen', icon: 'payments', to: { name: 'bookings' } },
+  { label: 'AfA', icon: 'calculate', to: { name: 'afa' } },
+  { label: 'Chat', icon: 'chat', to: { name: 'chat' } },
 ]
 
-export const evalItem = { label: 'Eval', icon: 'science', href: '/labels' }
+export const evalItem = { label: 'Eval', icon: 'science', to: { name: 'eval' } }

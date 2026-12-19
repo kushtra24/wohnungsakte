@@ -5,8 +5,8 @@ it holds the scope and the decisions.
 
 ## Commands
 
-- Run tests: `uv run pytest`
-- Run the app: `uv run --env-file .env uvicorn wohnungsakte.app:app --reload --host 0.0.0.0`
+- Run tests: `uv run pytest`; frontend: `cd frontend && npm test`
+- Run the app: `uv run --env-file .env uvicorn wohnungsakte.app:app --reload --reload-dir wohnungsakte --host 0.0.0.0`
   (`0.0.0.0` so the phone can reach it on the local Wi-Fi)
 - Frontend (`cd frontend`, once `npm install`): `npm run build` → served by the app at `/app`;
   `npm run dev` → <http://localhost:5173/app/> with live reload, needs the app running on :8000
@@ -18,15 +18,20 @@ it holds the scope and the decisions.
 ## Layout
 
 - `wohnungsakte/` – app code
-  - `checkliste.py`: profile → applicable checklist items
+  - `checkliste.py`: profile → applicable checklist items; `help` in `rules/checkliste.yaml` is the text behind the question mark
   - `store.py`: SQLite documents + page images in the data folder; which items are ticked
   - `llm.py`: the only module that calls Gemini (`GEMINI_MODEL` env, default in the file): quality, classify,
     extract, transcribe, embeddings, and `chat` (last-resort answer model with Google search).
     `CHAT_RULES` is the chat's system prompt (documents vs. general law kept apart, formulas not results)
   - `intake.py`: LangGraph flow quality → classify → review type (interrupt) → extract values →
     review values (interrupt). `EXTRACT` lists the values read per document type.
-  - `afa.py`: AfA basis and yearly AfA (pure, rules from `rules/afa.yaml`); `overview.py` feeds it
+  - `afa.py`: AfA basis, yearly AfA and the whole plan until the building is written off (pure, rules from `rules/afa.yaml`); `overview.py` feeds it
     the confirmed document values for the `/afa` page
+  - `bookings.py`: Einnahmen & Ausgaben (`/app/buchungen`), one entry per payment, categories and their E1b field in
+    `rules/buchungen.yaml`. `e1.answers_with_bookings` puts the sums into empty E1b fields; a typed amount always wins
+  - `bank.py`: bank CSV → payments to choose from → entries; no model involved. Only N26 works, the other banks in
+    `BANKS` are placeholders (`TODO(bank)`)
+  - `backup.py`: the data folder as a ZIP (`/api/backup`, only from 127.0.0.1)
   - `notes.py`: Akte chat (`/chat`): attachments → text (eml/txt parsed, pdf/photo transcribed once),
     the whole Akte as text context, `send()` stores both sides of the chat; photo/PDF attachments
     can also become documents (`to_intake`), linked via `messages.document_id`. Messages belong to a
@@ -47,11 +52,20 @@ it holds the scope and the decisions.
   - `evaluation.py`: labels (`/labels` page) + eval runner, results in `<data>/eval/results/`
   - `app.py`: FastAPI routes, `templates/`
 - `frontend/` – Vue 3 (plain JS, JSDoc types, `@` = `src/`), Vite, Tailwind 4 (design tokens in `src/style.css`).
-  Mobile first. Replaces the templates page by page; links to pages not in Vue yet are `href`s in `navItems.js`
-  - `components/base/` used by any page, `components/layout/` header, nav, page shell
+  Mobile first. Replaces the templates page by page
+  - `components/base/` used by any page, `components/layout/` header, side menu (hamburger, all screen sizes), page shell
   - `pages/<page>/`: the page, its `sections/` and its own `components/`; move a component to `base/` when a
     second page needs it
-  - `api/`: all calls to `/api/*` (JSON routes at the end of `app.py`, tested in `tests/test_api.py`)
+  - `utils/documentStates.js`: label and colour of every document state; `utils/format.js`: amounts and percentages;
+    `utils/copy.js`: copying that also works over http on the phone
+  - `pages/tax-form/`: E1 and E1b are the same form component, all fields come from `rules/<form>_<year>.yaml`
+  - `pages/chat/`: `answer.js` splits an answer into the parts asked for in `CHAT_RULES` and renders its Markdown
+    without HTML or images (tested with `npm test`); after a model error only the answer is fetched again
+  - `pages/eval/`: photo labels and eval results; a suggestion becomes a label only when the user confirms it
+  - The tax year is one app-wide setting (`composables/useYear.js`, dropdown in the header on routes with `meta.year`);
+    pages load with `useYearData` and only show the year in their title
+  - `api/`: all calls to `/api/*` (JSON routes at the end of `app.py`, tested in `tests/test_api.py`;
+    document actions call the same functions as the template page and answer with the updated document)
   - Icons: add the import in `components/base/icons.js`. Fonts and icons are bundled, no CDN
   - Placeholders: `useAuth` (fake login, protects nothing), `useFlats` (made-up flats, no effect on the data)
 - Tests never call a real API: `tests/conftest.py` clears the keys, fakes `llm.transcribe`/`llm.embed`

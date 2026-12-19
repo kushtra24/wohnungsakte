@@ -8,6 +8,8 @@ import { request } from './client'
  * @property {'permanent'|'yearly'} kind
  * @property {boolean} optional
  * @property {string} source official URL
+ * @property {{what: string, need: string, where: string[], tip: string,
+ *   links: {label: string, url: string}[], page: 'e1'|'e1b'|'afa'|null}} help
  * @property {boolean} done
  */
 

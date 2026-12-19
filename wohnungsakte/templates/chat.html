@@ -46,7 +46,7 @@
       <div class="msg {{ m.role }}" id="m{{ m.id }}">
         <small>{{ "Du" if m.role == "user" else "Assistent" }}{% if m.model %} ({{ m.model }}){% endif %} · {{ m.created[:16].replace("T", " ") }}
           {% if m.file %} · <a href="/notes/{{ m.file }}" target="_blank">{{ m.file.split("_", 1)[1] }}</a>{% endif %}
-          {% if m.document_id %} · <a href="/documents/{{ m.document_id }}"><strong>Dokument #{{ m.document_id }}:
+          {% if m.document_id %} · <a href="/app/documents/{{ m.document_id }}"><strong>Dokument #{{ m.document_id }}:
             {{ {"processing": "in Arbeit", "error": "Fehler", "retake": "neu fotografieren", "review": "bitte prüfen",
                 "confirmed": "bestätigt", "rejected": "verworfen"}.get(m.doc_status, m.doc_status) }}</strong></a>{% endif %}</small>
         {% if m.role == "user" and m.file %}

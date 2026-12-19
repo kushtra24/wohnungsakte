@@ -1,4 +1,4 @@
-// How each document state looks: `badge` in the document list, the rest in "Zu erledigen".
+// How each document state looks: `badge` and `tone` everywhere, the rest in "Zu erledigen" on the dashboard.
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`
 
 export const documentStates = {

@@ -39,6 +39,26 @@ EXTRACT = {
         name: f"{title}: zu zahlender Betrag in EUR (brutto)"
         for name, title in afa.load_rules()["capitalised_costs"].items()
     },
+    # receipts that can become an entry in Einnahmen & Ausgaben (rules/buchungen.yaml: documents)
+    "reparaturen": {
+        "betrag": "Rechnungsbetrag gesamt in EUR (brutto, inkl. USt)",
+        "datum": "Rechnungsdatum",
+        "firma": "Name der Firma, die die Rechnung stellt",
+    },
+    "versicherung": {
+        "betrag": "Zu zahlende Prämie in EUR (inkl. Steuern)",
+        "datum": "Datum der Vorschreibung bzw. Polizze",
+        "firma": "Name der Versicherung",
+    },
+    "grundsteuerbescheid": {
+        "jahresbetrag": "Grundsteuer für das ganze Jahr in EUR",
+        "datum": "Datum des Bescheids",
+    },
+    "betriebskostenabrechnung": {
+        "nachzahlung": "Nachzahlung des Eigentümers in EUR, leer wenn es ein Guthaben gibt",
+        "guthaben": "Guthaben des Eigentümers in EUR, leer wenn es eine Nachzahlung gibt",
+        "datum": "Datum der Abrechnung",
+    },
 }
 
 

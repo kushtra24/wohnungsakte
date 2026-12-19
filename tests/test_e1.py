@@ -61,7 +61,7 @@ def test_vuv_result_is_income_minus_costs_minus_afa():
 
 def test_answers_are_kept_per_year_or_for_every_year(db):
     errors = e1.save(db, 2025, {"a_person.nachname": "Muster", "a_arbeitgeber_anzahl": "1", "a_person.svnr": "12"})
-    assert errors and "Ziffern" in errors[0]
+    assert "Ziffern" in errors["person.svnr"]
     assert store.answers(db, 2025) == {"person.nachname": "Muster", "arbeitgeber_anzahl": "1"}
     assert store.answers(db, 2026) == {"person.nachname": "Muster"}  # personal data carries over, yearly not
     e1.save(db, 2025, {"a_person.nachname": ""})

@@ -62,4 +62,6 @@ UI language German, code and README English.
    review form) → AfA basis calculation with tests.
 3. Rent and Hausverwaltung payments (manual entry) → Werbungskosten → E1b field summary.
 4. Hints with citations (RAG over official sources).
-5. Later: bank CSV import, deadline calendar (.ics), synthetic demo dataset + public demo.
+5. Bank CSV import: N26 works. TODO: Erste/George, Raiffeisen, Bank Austria, BAWAG and ING are placeholders in the list
+   (`TODO(bank)` in `wohnungsakte/bank.py`).
+6. Later: deadline calendar (.ics), synthetic demo dataset + public demo.

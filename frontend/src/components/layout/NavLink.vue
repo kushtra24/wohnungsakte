@@ -1,9 +1,14 @@
 <script setup>
-// One navigation entry, whether its page is already in Vue (`to`) or not (`href`).
-defineProps({ item: { type: Object, required: true } })
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+
+// One navigation entry.
+// Subpages name their navigation entry in the route's meta.nav.
+const props = defineProps({ item: { type: Object, required: true } })
+const route = useRoute()
+const current = computed(() => [route.name, route.meta.nav].includes(props.item.to.name))
 </script>
 
 <template>
-  <RouterLink v-if="item.to" :to="item.to"><slot /></RouterLink>
-  <a v-else :href="item.href"><slot /></a>
+  <RouterLink :to="item.to" :aria-current="current ? 'page' : undefined"><slot /></RouterLink>
 </template>

@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 from pypdf import PdfReader, PdfWriter
 
-from . import afa, overview, store
+from . import afa, bookings, overview, store
 from .checkliste import Profile, facts
 
 RULES_DIR = Path(__file__).parent.parent / "rules"
@@ -114,16 +114,16 @@ def _calc(db, profile: Profile, year: int, answers: dict[str, str]) -> dict[str,
     calc: dict[str, tuple[str, str]] = {}
     o = overview.afa_overview(db, profile, year)
     afa_year = o.get("schedule", {}).get(year)
-    calc["afa"] = (str(afa_year), "berechnet (Seite /afa)") if afa_year is not None else \
+    calc["afa"] = (str(afa_year), "berechnet (Seite AfA)") if afa_year is not None else \
         ("", "AfA noch nicht berechenbar: " + "; ".join(o["missing"]))
     # beschleunigte Gebäudeabschreibung (acquired after the cut-off in rules/afa.yaml) -> KZ 9135, else KZ 9500
     accelerated = profile.purchase_date > afa.load_rules()["accelerated"]["acquired_after"]
     calc["afa_9135"] = calc["afa"] if accelerated else ("", "")
     calc["afa_9500"] = ("", "") if accelerated else calc["afa"]
-    no_basis = ("", "AfA-Basis noch nicht berechenbar (Seite /afa)")
+    no_basis = ("", "AfA-Basis noch nicht berechenbar (Seite AfA)")
     b = o.get("basis")
-    calc["ak_total"] = (str(b["total"]), "berechnet (Seite /afa)") if b else no_basis
-    calc["ak_building"] = (str(b["building"]), "berechnet (Seite /afa)") if b else no_basis
+    calc["ak_total"] = (str(b["total"]), "berechnet (Seite AfA)") if b else no_basis
+    calc["ak_building"] = (str(b["building"]), "berechnet (Seite AfA)") if b else no_basis
     box, other = building_percent(o["share"]) if o.get("share") is not None else ("", "")
     calc["building_pct"] = (box, "aus dem Profil (Grundanteil)") if box else ("", "")
     calc["building_pct_other"] = (other, "aus dem Profil (Grundanteil)") if other else ("", "")
@@ -141,12 +141,25 @@ def _calc(db, profile: Profile, year: int, answers: dict[str, str]) -> dict[str,
     return calc
 
 
-def rows(db, profile: Profile, year: int, form: str = "e1") -> list[dict]:
-    """Every field of the form that applies this year, with its value and where the value comes from."""
+def years(form: str = "e1") -> list[int]:
+    """Tax years with a field list."""
+    return sorted(int(f.stem.removeprefix(f"{form}_")) for f in RULES_DIR.glob(f"{form}_*.yaml"))
+
+
+def answers_with_bookings(db, year: int) -> dict[str, str]:
+    """Saved answers; fields without one get the sum of the entries in Einnahmen & Ausgaben.
+    A typed answer wins, so a list that is not complete yet never changes the tax return unnoticed."""
+    return {k: str(total) for k, (total, _) in bookings.sums(db, year).items()} | store.answers(db, year)
+
+
+def rows(db, profile: Profile, year: int, form: str = "e1", optional: bool = False) -> list[dict]:
+    """Every field of the form that applies this year, with its value and where the value comes from.
+    optional=True also returns the fields that only an answer (only_if) could bring in, marked applies=False."""
     s = spec(year, form)
     if s is None:
         return []
-    answers = store.answers(db, year)
+    typed, booked = store.answers(db, year), bookings.sums(db, year)
+    answers = answers_with_bookings(db, year)
     f = facts(profile, year)
     calc = _calc(db, profile, year, answers)
 
@@ -154,7 +167,8 @@ def rows(db, profile: Profile, year: int, form: str = "e1") -> list[dict]:
     for field in s["fields"]:
         if any(f.get(k) != v for k, v in field.get("when", {}).items()):
             continue
-        if any(answers.get(k) not in v for k, v in field.get("only_if", {}).items()):
+        applies = all(answers.get(k) in v for k, v in field.get("only_if", {}).items())
+        if not applies and not optional:
             continue
         if "const" in field:
             value, origin = field["const"], "fest"
@@ -163,22 +177,29 @@ def rows(db, profile: Profile, year: int, form: str = "e1") -> list[dict]:
         else:
             value = answers.get(field["key"], "")
             origin = "deine Angabe" if value else ""
-        out.append({**field, "value": value, "shown": display(field, value), "origin": origin,
-                    "missing": field.get("required", False) and not value})
+            if value and field["key"] not in typed:
+                origin = f"Summe aus {booked[field['key']][1]} Einträgen (Einnahmen & Ausgaben)"
+        total = booked.get(field["key"], (None, 0))[0]
+        out.append({**field, "booked": None if total is None else display(field, str(total)), "value": value, "shown": display(field, value), "origin": origin, "applies": applies,
+                    "missing": applies and field.get("required", False) and not value})
     return out
 
 
-def save(db, year: int, form: dict[str, str], form_name: str = "e1") -> list[str]:
-    """Save the submitted answers (a_<key>); returns the error messages of values that were not saved."""
-    errors = []
+def save(db, year: int, form: dict[str, str], form_name: str = "e1") -> dict[str, str]:
+    """Save the submitted answers (a_<key>); returns key -> error message of the values that were not saved."""
+    errors = {}
+    typed, booked = store.answers(db, year), bookings.sums(db, year)
     for field in spec(year, form_name)["fields"]:
         name = f"a_{field['key']}"
         if name not in form or "computed" in field or "const" in field:
             continue
         try:
-            store.save_answer(db, field["key"], year if field.get("per_year") else 0, parse(field, form[name]))
+            value = parse(field, form[name])
+            if value and field["key"] not in typed and field["key"] in booked and Decimal(value) == booked[field["key"]][0]:
+                continue  # the sum of the entries as it was shown, not an answer of the user
+            store.save_answer(db, field["key"], year if field.get("per_year") else 0, value)
         except ValueError as e:
-            errors.append(str(e))
+            errors[field["key"]] = str(e)
     return errors
 
 
@@ -198,7 +219,7 @@ def fill_pdf(path: Path, year: int, fields: list[dict], form: str = "e1") -> byt
 
 def chat_text(db, year: int) -> str:
     """Saved answers for the chat context, without private ones (tax number, SV number, phone)."""
-    answers = store.answers(db, year)
+    answers = answers_with_bookings(db, year)
     fields = {f["key"]: f for form in FORMS for f in (spec(year, form) or {}).get("fields", [])}
     lines = [f"- {f['label']}: {display(f, answers[k])}" for k, f in fields.items()
              if not f.get("private") and "computed" not in f and "const" not in f and answers.get(k)]

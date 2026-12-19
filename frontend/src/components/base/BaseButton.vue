@@ -2,7 +2,7 @@
 import BaseIcon from './BaseIcon.vue'
 
 defineProps({
-  variant: { type: String, default: 'primary' }, // primary | surface | outline | ghost
+  variant: { type: String, default: 'primary' }, // primary | surface | outline | ghost | danger
   icon: { type: String, default: '' },
   type: { type: String, default: 'button' },
   loading: Boolean,
@@ -13,6 +13,7 @@ const variants = {
   primary: 'bg-primary text-on-primary hover:bg-primary-container',
   surface: 'bg-surface-lowest text-on-surface hover:bg-surface-low',
   outline: 'border border-outline-variant text-on-surface-variant hover:bg-surface-low',
+  danger: 'bg-error-container text-on-error-container hover:bg-error-container/70',
   ghost: 'text-primary hover:bg-surface-low',
 }
 </script>

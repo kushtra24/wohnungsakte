@@ -1,10 +1,11 @@
 <script setup>
 import { computed, ref } from 'vue'
-import { documentUrl, thumbUrl } from '@/api/documents'
+import { RouterLink } from 'vue-router'
+import { thumbUrl } from '@/api/documents'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseCard from '@/components/base/BaseCard.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
-import { documentStates, documentTitle } from '../documentStates'
+import { documentStates, documentTitle } from '@/utils/documentStates'
 
 const props = defineProps({ document: { type: Object, required: true } })
 const state = computed(() => documentStates[props.document.state])
@@ -17,8 +18,8 @@ const details = computed(() => {
 
 <template>
   <BaseCard
-    as="a"
-    :href="documentUrl(document.id)"
+    :as="RouterLink"
+    :to="{ name: 'document', params: { id: document.id } }"
     class="flex items-center gap-4 p-4 transition-colors duration-100 hover:bg-surface-low"
   >
     <img

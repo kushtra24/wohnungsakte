@@ -24,6 +24,21 @@ class Profile(BaseModel):
     auction: bool = False  # bought at a court auction (Zwangsversteigerung): no Kaufvertrag, the Meistbot is the price
 
 
+class Link(BaseModel):
+    label: str
+    url: str
+
+
+class Help(BaseModel):
+    """Behind the question mark of a checklist entry."""
+    what: str
+    need: str
+    where: list[str]
+    tip: str
+    links: list[Link]
+    page: Literal["e1", "e1b", "afa"] | None = None  # app page it belongs to
+
+
 class Item(BaseModel):
     id: str
     title: str
@@ -32,6 +47,7 @@ class Item(BaseModel):
     kind: Literal["permanent", "yearly"]
     optional: bool = False
     source: str
+    help: Help
     valid_from: int | None = None
     valid_to: int | None = None
 

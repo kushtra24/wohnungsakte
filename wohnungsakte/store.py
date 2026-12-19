@@ -26,7 +26,9 @@ def profile():
 
 def connect() -> sqlite3.Connection:
     data_dir().mkdir(parents=True, exist_ok=True)
-    db = sqlite3.connect(data_dir() / "wohnungsakte.db", check_same_thread=False)
+    # Requests run in threads and share this connection. A cached statement used by two threads at once
+    # fails ("bad parameter or other API misuse") or returns the wrong row, so no statement cache.
+    db = sqlite3.connect(data_dir() / "wohnungsakte.db", check_same_thread=False, cached_statements=0)
     db.row_factory = sqlite3.Row
     db.execute("""
         CREATE TABLE IF NOT EXISTS documents (
@@ -61,6 +63,17 @@ def connect() -> sqlite3.Connection:
             created TEXT NOT NULL,
             title TEXT NOT NULL      -- start of the first message
         )""")
+    db.execute("""
+        CREATE TABLE IF NOT EXISTS bookings (
+            id INTEGER PRIMARY KEY,
+            created TEXT NOT NULL,
+            date TEXT NOT NULL,      -- day of the payment, ISO
+            year INTEGER NOT NULL,   -- tax year it counts for
+            category TEXT NOT NULL,  -- rules/buchungen.yaml
+            amount TEXT NOT NULL,    -- decimal; negative = money back
+            text TEXT NOT NULL,
+            document_id INTEGER      -- the receipt, if any
+        )""")
     for table, col in (("documents", "fields TEXT"),          # JSON list of {name, value, page, quote}
                        ("documents", "fields_status TEXT"),   # NULL (none) | review | confirmed | error
                        ("documents", "text TEXT"),            # full transcription, for the chat search
@@ -68,6 +81,8 @@ def connect() -> sqlite3.Connection:
                        ("messages", "document_id INTEGER"),   # attachment sent to intake
                        ("messages", "model TEXT"),            # which model wrote an assistant answer
                        ("messages", "conversation_id INTEGER"),
+                       ("bookings", "source TEXT"),           # payment in a bank export, no double import
+                       ("bookings", "partner TEXT"),          # who it came from, to suggest the same category again
                        ("messages", "source TEXT")):         # imported file (hash), no double import
         try:
             db.execute(f"ALTER TABLE {table} ADD COLUMN {col}")

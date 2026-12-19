@@ -1,5 +1,6 @@
 """AfA basis and yearly AfA for the rented flat. Plain Python, rules from rules/afa.yaml. No LLM here."""
 
+import math
 import re
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal
@@ -63,3 +64,18 @@ def schedule(rules: dict, building: Decimal, acquired: date, first_year: int, ye
         if y in years:
             out[y] = amount
     return {y: out.get(y, Decimal(0)) for y in years}
+
+
+def plan(rules: dict, building: Decimal, acquired: date, first_year: int) -> list[dict]:
+    """The whole schedule until nothing is left, years with the same amount as one row:
+    [{"first", "last", "amount", "rate"}, ...]. The last year usually gets a smaller rest."""
+    longest = math.ceil(1 / rules["rate"]["value"]) + 1
+    rows: list[dict] = []
+    for y, amount in schedule(rules, building, acquired, first_year, range(first_year, first_year + longest)).items():
+        if not amount:
+            break
+        if rows and rows[-1]["amount"] == amount:
+            rows[-1]["last"] = y
+        else:
+            rows.append({"first": y, "last": y, "amount": amount, "rate": amount / building})
+    return rows

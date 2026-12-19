@@ -4,7 +4,7 @@ import vue from '@vitejs/plugin-vue'
 import { defineConfig } from 'vite'
 
 // In development the FastAPI app on :8000 answers the API and the pages that are not in Vue yet.
-const backend = ['/api', '/documents', '/afa', '/chat', '/e1', '/labels', '/notes', '/photos']
+const backend = ['/api', '/documents', '/notes']
 
 export default defineConfig({
   base: '/app/',

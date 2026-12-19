@@ -1,16 +1,20 @@
 <script setup>
-import { ref } from 'vue'
-import { documentUrl, uploadDocument } from '@/api/documents'
+import { computed, ref, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { uploadDocument } from '@/api/documents'
 import BaseAlert from '@/components/base/BaseAlert.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseFilePicker from '@/components/base/BaseFilePicker.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import BaseSelect from '@/components/base/BaseSelect.vue'
-import FilePicker from '../components/FilePicker.vue'
 
 const props = defineProps({ year: { type: Number, required: true } })
 
+const router = useRouter()
+// starts with the header's year, but a single document can belong to another one
 const taxYear = ref(props.year)
-const years = [props.year, props.year - 1, props.year + 1].map((y) => ({ value: y, label: String(y) }))
+watch(() => props.year, (y) => (taxYear.value = y))
+const years = computed(() => [props.year + 1, props.year, props.year - 1].map((y) => ({ value: y, label: String(y) })))
 // The phone camera returns one photo at a time, so pages are collected before uploading.
 const files = ref([])
 const uploading = ref(false)
@@ -21,7 +25,7 @@ async function upload() {
   error.value = ''
   try {
     const { id } = await uploadDocument(files.value, taxYear.value)
-    window.location.assign(documentUrl(id))
+    await router.push({ name: 'document', params: { id } })
   } catch (e) {
     error.value = e.message
     uploading.value = false
@@ -60,7 +64,7 @@ async function upload() {
       </ol>
 
       <div class="grid grid-cols-2 gap-2">
-        <FilePicker
+        <BaseFilePicker
           accept="image/*"
           camera
           variant="surface"
@@ -69,8 +73,8 @@ async function upload() {
           @pick="files.push(...$event)"
         >
           Kamera
-        </FilePicker>
-        <FilePicker
+        </BaseFilePicker>
+        <BaseFilePicker
           accept="image/*,application/pdf"
           multiple
           icon="upload_file"
@@ -79,7 +83,7 @@ async function upload() {
           @pick="files.push(...$event)"
         >
           Datei
-        </FilePicker>
+        </BaseFilePicker>
       </div>
 
       <BaseButton v-if="files.length" variant="surface" :loading="uploading" @click="upload">

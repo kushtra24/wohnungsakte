@@ -1,8 +1,8 @@
 <script setup>
 import BaseButton from '@/components/base/BaseButton.vue'
+import BaseSectionHeading from '@/components/base/BaseSectionHeading.vue'
 import { useShowMore } from '@/composables/useShowMore'
 import DocumentCard from '../components/DocumentCard.vue'
-import SectionHeading from '../components/SectionHeading.vue'
 
 const props = defineProps({ documents: { type: Array, required: true } })
 const { visible, hidden, showAll } = useShowMore(() => props.documents, 8)
@@ -10,11 +10,11 @@ const { visible, hidden, showAll } = useShowMore(() => props.documents, 8)
 
 <template>
   <section class="flex flex-col gap-2">
-    <SectionHeading title="Alle Dokumente">
+    <BaseSectionHeading title="Alle Dokumente">
       <span class="text-label-sm text-on-surface-variant">
         {{ documents.length }} {{ documents.length === 1 ? 'Beleg' : 'Belege' }}, alle Jahre
       </span>
-    </SectionHeading>
+    </BaseSectionHeading>
     <div v-if="documents.length" class="grid gap-4 md:grid-cols-2">
       <DocumentCard v-for="d in visible" :key="d.id" :document="d" />
     </div>

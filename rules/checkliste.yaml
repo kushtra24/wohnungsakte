@@ -7,6 +7,8 @@
 # kind        permanent = upload once, counts for every year; yearly = new document each tax year
 # optional    true = only if it applies to you (the user can mark it "trifft nicht zu")
 # source      official source URL. TODO: verify each one and add a short quote.
+# help        shown behind the question mark in the app: what it is, why you need it (need), where to get it,
+#             a tip, links to look things up, and page = the app page it belongs to (e1 | e1b | afa)
 # valid_from / valid_to   optional, tax years
 
 - id: formular_e1
@@ -15,6 +17,19 @@
   when: {rented: true}
   kind: yearly
   source: https://www.oesterreich.gv.at/de/themen/arbeit_beruf_und_pension/arbeitnehmerveranlagung/Seite.340000.html
+  help:
+    what: "Die E1 ist deine Steuererklärung für ein ganzes Jahr. Darin stehen alle deine Einkünfte, also Gehalt und Vermietung zusammen."
+    need: "Mit Gehalt und mehr als 730 € anderen Einkünften im Jahr, z.B. aus Vermietung, musst du eine Steuererklärung abgeben. Das Ergebnis der Wohnung kommt aus der Beilage E1b."
+    where:
+      - "In FinanzOnline online ausfüllen und abschicken (der normale Weg)."
+      - "Auf Papier nur, wenn es online nicht zumutbar ist, z.B. ohne Internet. Das Formular gibt es beim BMF."
+      - "Die Seite E1 in dieser App sammelt deine Angaben zum Übertragen und füllt das PDF aus."
+    tip: "Frist: 30. Juni des Folgejahres über FinanzOnline, 30. April auf Papier."
+    links:
+      - {label: "FinanzOnline", url: "https://finanzonline.bmf.gv.at"}
+      - {label: "Formular E1 (BMF)", url: "https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E1"}
+      - {label: "Fristen (BMF)", url: "https://www.bmf.gv.at/themen/steuern/fristen-verfahren/fristen-faelligkeiten.html"}
+    page: e1
 
 - id: beilage_e1b
   title: Beilage E1b (Vermietung und Verpachtung)
@@ -22,6 +37,18 @@
   when: {rented: true}
   kind: yearly
   source: https://www.oesterreich.gv.at/de/formsearch/form/120
+  help:
+    what: "Die E1b ist eine Beilage zur E1, nur für die Vermietung. Sie stellt Mieteinnahmen und Kosten einer Wohnung gegenüber."
+    need: "Aus ihr ergibt sich der Überschuss oder Verlust der Wohnung, der in die E1 kommt. Für jedes vermietete Objekt gibt es eine eigene E1b."
+    where:
+      - "In FinanzOnline zusammen mit der E1 ausfüllen."
+      - "Auf Papier: Formular beim BMF herunterladen und der E1 beilegen."
+      - "Die Seite E1b in dieser App sammelt die Werte und berechnet AfA und Ergebnis."
+    tip: "Fülle zuerst die E1b aus, dann die E1. Es gelten dieselben Fristen."
+    links:
+      - {label: "FinanzOnline", url: "https://finanzonline.bmf.gv.at"}
+      - {label: "Formular E1b (BMF)", url: "https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E1b"}
+    page: e1b
 
 - id: lohnzettel
   title: Lohnzettel (L16) vom Arbeitgeber
@@ -29,6 +56,17 @@
   when: {employed: true}
   kind: yearly
   source: https://www.oesterreich.gv.at/de/themen/arbeit_beruf_und_pension/arbeitnehmerveranlagung/Seite.340000.html
+  help:
+    what: "Der Jahreslohnzettel (L16) fasst zusammen, was du im Jahr verdient hast und was der Arbeitgeber schon an Lohnsteuer abgezogen hat."
+    need: "Das Finanzamt hat ihn schon. Du brauchst ihn, um die Bezüge zu kontrollieren und zu sehen, was der Arbeitgeber bereits berücksichtigt hat."
+    where:
+      - "In FinanzOnline in deinem Steuerakt ansehen."
+      - "Fehlt er dort, beim Arbeitgeber bzw. der Lohnverrechnung nachfragen."
+    tip: "Arbeitgeber müssen ihn bis Ende Februar des Folgejahres elektronisch übermitteln. Vorher lohnt sich die Suche kaum."
+    links:
+      - {label: "FinanzOnline", url: "https://finanzonline.bmf.gv.at"}
+      - {label: "Übermittlung der Lohnzettel (USP)", url: "https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/entgelt/uebermittlung-der-jahreslohnzettel-an-das-finanzamt.html"}
+    page: e1
 
 - id: beilage_l1k
   title: Beilage L1k bzw. L1k-bF (Familienbonus Plus), je Kind
@@ -36,6 +74,17 @@
   when: {has_children: true}
   kind: yearly
   source: https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/steuertarif-steuerabsetzbetraege/familienbonus-plus.html
+  help:
+    what: "Mit der L1k beantragst du den Familienbonus Plus und andere Absetzbeträge für ein Kind. Jedes Kind bekommt eine eigene Beilage."
+    need: "Der Familienbonus Plus senkt deine Steuer direkt. Beantrage ihn hier auch dann, wenn ihn der Arbeitgeber schon berücksichtigt hat, sonst droht eine Nachzahlung."
+    where:
+      - "In FinanzOnline bei der Erklärung die Angaben je Kind ausfüllen."
+      - "Auf Papier: L1k beim BMF herunterladen und der E1 beilegen."
+    tip: "Die L1k-bF ist für Jahre, in denen sich etwas geändert hat, z.B. Trennung, Heirat oder nicht voll bezahlter Unterhalt."
+    links:
+      - {label: "Familienbonus Plus (BMF)", url: "https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/steuertarif-steuerabsetzbetraege/familienbonus-plus.html"}
+      - {label: "Formular L1k (BMF)", url: "https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=L1k"}
+      - {label: "FinanzOnline", url: "https://finanzonline.bmf.gv.at"}
 
 - id: kaufvertrag
   title: Kaufvertrag
@@ -43,6 +92,18 @@
   when: {rented: true, auction: false}
   kind: permanent
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Der Vertrag, mit dem du die Wohnung gekauft hast. Darin stehen Kaufpreis, Datum und manchmal die Aufteilung auf Grund und Gebäude."
+    need: "Vom Kaufpreis hängt die AfA ab, also der Teil des Gebäudes, den du jedes Jahr abschreibst. Das ist oft einer der größten Abzugsposten."
+    where:
+      - "In deinen Kaufunterlagen, meist vom Notar oder Anwalt, der den Kauf abgewickelt hat."
+      - "Nicht mehr da? Dort eine Kopie verlangen."
+      - "Sonst aus der Urkundensammlung des Grundbuchs, über ein Bezirksgericht oder einen Notar (kostenpflichtig)."
+    tip: "Lade den unterschriebenen Vertrag hoch, nicht das Kaufanbot."
+    links:
+      - {label: "Grundbuchseinsicht (oesterreich.gv.at)", url: "https://www.oesterreich.gv.at/de/themen/bauen_und_wohnen/grundstueckskauf_und_grundbuch/grundbuch/Seite.600300"}
+      - {label: "AfA bei Vermietung (BMF)", url: "https://www.bmf.gv.at/themen/steuern/immobilien-grundstuecke/vermietung-verpachtung/absetzung-fuer-abnutzung-bei-vuv.html"}
+    page: afa
 
 - id: versteigerung
   title: Gerichtsunterlagen der Versteigerung (Bezirksgericht, z.B. Zuschlag, Meistbot)
@@ -50,6 +111,17 @@
   when: {rented: true, auction: true}
   kind: permanent
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Die Unterlagen des Gerichts zu deinem Kauf bei der Versteigerung. Wichtig ist der Beschluss über den Zuschlag mit deinem Gebot (Meistbot) und dem Datum."
+    need: "Sie ersetzen den Kaufvertrag: Das Meistbot ist dein Kaufpreis, und davon hängt die AfA ab."
+    where:
+      - "In der Post des Bezirksgerichts nach der Versteigerung."
+      - "Nicht mehr da? Beim Bezirksgericht, das versteigert hat, eine Kopie verlangen. Halte die Geschäftszahl bereit."
+    tip: "Heb auch das Schätzgutachten auf. Es kann bei der Aufteilung auf Grund und Gebäude helfen, bitte prüfen lassen."
+    links:
+      - {label: "AfA bei Vermietung (BMF)", url: "https://www.bmf.gv.at/themen/steuern/immobilien-grundstuecke/vermietung-verpachtung/absetzung-fuer-abnutzung-bei-vuv.html"}
+      - {label: "Justiz: Gerichte finden", url: "https://www.justiz.gv.at"}
+    page: afa
 
 - id: kaufnebenkosten
   title: Belege Kaufnebenkosten (Notar/Treuhand, Grundbucheintragung, Grunderwerbsteuer, Makler, Gerichtsgebühren)
@@ -57,6 +129,19 @@
   when: {rented: true}
   kind: permanent
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Alles, was du beim Kauf zusätzlich zum Preis bezahlt hast: Grunderwerbsteuer, Grundbucheintragung, Notar oder Treuhand, Makler, Gerichtsgebühren."
+    need: "Diese Kosten zählen zu den Anschaffungskosten. Der Anteil für das Gebäude erhöht deine AfA in jedem Jahr."
+    where:
+      - "Endabrechnung vom Notar, Anwalt oder Treuhänder: Dort stehen meist Steuer und Gebühren zusammen."
+      - "Rechnung des Maklers."
+      - "Bei einer Versteigerung: Bescheid bzw. Vorschreibung von Finanzamt und Gericht."
+      - "Fehlt ein Beleg, hilft der Kontoauszug aus der Zeit des Kaufs bei der Suche."
+    tip: "Kosten für den Kredit gehören nicht dazu. Sie sind ein eigener Posten in der E1b."
+    links:
+      - {label: "Grunderwerbsteuer (BMF)", url: "https://www.bmf.gv.at/themen/steuern/immobilien-grundstuecke/grunderwerbsteuer.html"}
+      - {label: "Broschüre Immobilien und Steuern (BMF, 2020)", url: "https://www.bmf.gv.at/dam/jcr:86f44b8d-3a8e-4202-a61e-49a742ece91e/ImmobilienSteuern-2020-Barrierefrei.pdf"}
+    page: afa
 
 - id: mietvertrag
   title: Mietvertrag
@@ -64,6 +149,16 @@
   when: {rented: true}
   kind: permanent
   source: https://www.oesterreich.gv.at/de/formsearch/form/120
+  help:
+    what: "Der Vertrag mit deinem Mieter. Darin stehen Mietbeginn, Miete und welche Betriebskosten der Mieter zahlt."
+    need: "Er belegt, ab wann du vermietest und welche Einnahmen zu erwarten sind. Die Einnahmen trägst du in die E1b ein."
+    where:
+      - "In deinen Unterlagen oder beim Makler bzw. der Hausverwaltung, die die Vermietung abgewickelt hat."
+      - "Sonst den Mieter um eine Kopie bitten."
+    tip: "Bei neuen Mietern oder einer Verlängerung den neuen Vertrag auch hochladen."
+    links:
+      - {label: "Broschüre Immobilien und Steuern (BMF, 2020)", url: "https://www.bmf.gv.at/dam/jcr:86f44b8d-3a8e-4202-a61e-49a742ece91e/ImmobilienSteuern-2020-Barrierefrei.pdf"}
+    page: e1b
 
 - id: grundsteuerbescheid
   title: Grundsteuerbescheid
@@ -71,6 +166,18 @@
   when: {rented: true}
   kind: permanent
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Mit diesem Bescheid schreibt dir die Gemeinde die Grundsteuer vor. Er gilt, bis ein neuer kommt."
+    need: "Die Grundsteuer gehört zu den Kosten der Vermietung und senkt deinen Überschuss."
+    where:
+      - "In der Post der Gemeinde, in Wien von der Stadt Wien (MA 6)."
+      - "Oft läuft die Grundsteuer über die Hausverwaltung. Dann steht sie in deren Vorschreibung oder Abrechnung, frag dort nach dem Bescheid."
+      - "Verloren? Bei der Gemeinde nach einer Kopie fragen."
+    tip: "Steht die Grundsteuer schon in den Betriebskosten, trag sie nicht noch einmal ein."
+    links:
+      - {label: "Grundsteuer in Wien", url: "https://www.wien.gv.at/amtswege/grundsteuer"}
+      - {label: "Broschüre Immobilien und Steuern (BMF, 2020)", url: "https://www.bmf.gv.at/dam/jcr:86f44b8d-3a8e-4202-a61e-49a742ece91e/ImmobilienSteuern-2020-Barrierefrei.pdf"}
+    page: e1b
 
 - id: mieteingaenge
   title: Kontoauszüge mit den Mieteingängen
@@ -78,6 +185,16 @@
   when: {rented: true}
   kind: yearly
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Die Kontoauszüge, auf denen die Zahlungen deines Mieters zu sehen sind."
+    need: "Es zählt, was im Jahr wirklich auf deinem Konto angekommen ist, nicht was im Mietvertrag steht. Das ist das Zuflussprinzip."
+    where:
+      - "Im Online-Banking nach dem Namen des Mieters suchen und das ganze Jahr als PDF speichern."
+      - "Ältere Auszüge bekommst du bei deiner Bank, manchmal gegen Gebühr."
+    tip: "Auch Betriebskosten, die der Mieter dir zahlt, sind Einnahmen. Bei Zahlungen rund um den Jahreswechsel bitte prüfen, zu welchem Jahr sie gehören."
+    links:
+      - {label: "Broschüre Immobilien und Steuern (BMF, 2020)", url: "https://www.bmf.gv.at/dam/jcr:86f44b8d-3a8e-4202-a61e-49a742ece91e/ImmobilienSteuern-2020-Barrierefrei.pdf"}
+    page: e1b
 
 - id: hv_vorschreibungen
   title: Vorschreibungen der Hausverwaltung
@@ -85,6 +202,17 @@
   when: {rented: true}
   kind: yearly
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Die Hausverwaltung schreibt dir darin vor, was du laufend zahlst: Betriebskosten, Verwaltung und den Beitrag zur Rücklage."
+    need: "Sie zeigen, welcher Teil deiner Zahlung Betriebskosten sind und welcher in die Rücklage geht. Nur so lassen sich die Kosten richtig in die E1b eintragen."
+    where:
+      - "In der Post oder im E-Mail-Postfach, meist zum Jahreswechsel und bei jeder Änderung."
+      - "Im Online-Portal der Hausverwaltung, wenn es eines gibt."
+      - "Sonst bei der Hausverwaltung anfordern."
+    tip: "Die Rücklage ist meist erst absetzbar, wenn die Hausverwaltung das Geld ausgibt. Bitte prüfen lassen."
+    links:
+      - {label: "Abrechnungen bei Eigentumswohnungen (Arbeiterkammer)", url: "https://www.arbeiterkammer.at/beratung/konsument/bauenundwohnen/eigentum/Abrechnungen-bei-Eigentumswohnungen.html"}
+    page: e1b
 
 - id: betriebskostenabrechnung
   title: Betriebskostenabrechnung der Hausverwaltung
@@ -92,6 +220,17 @@
   when: {rented: true}
   kind: yearly
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Einmal im Jahr rechnet die Hausverwaltung ab, was das Haus wirklich gekostet hat und was davon auf dich entfällt."
+    need: "Sie zeigt deine tatsächlichen Kosten, eine Nachzahlung oder ein Guthaben und wofür die Rücklage verwendet wurde."
+    where:
+      - "Die Hausverwaltung schickt sie dir, in der Regel bis 30. Juni des Folgejahres."
+      - "Nicht da? Schriftlich anfordern. Du darfst auch die Belege einsehen."
+      - "Kommt trotz Aufforderung nichts, kannst du dich ans Bezirksgericht wenden."
+    tip: "Die Abrechnung geht normalerweise an die Adresse der Wohnung, also an deinen Mieter. Gib der Hausverwaltung deine eigene Adresse bekannt."
+    links:
+      - {label: "Abrechnungen bei Eigentumswohnungen (Arbeiterkammer)", url: "https://www.arbeiterkammer.at/beratung/konsument/bauenundwohnen/eigentum/Abrechnungen-bei-Eigentumswohnungen.html"}
+    page: e1b
 
 - id: hv_schreiben
   title: Sonstige Schreiben der Hausverwaltung (Erhaltung, Sanierung, Eigentümerversammlung)
@@ -100,6 +239,15 @@
   kind: yearly
   optional: true
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Alles andere, was die Hausverwaltung schickt: geplante Arbeiten, Beschlüsse, Protokolle der Eigentümerversammlung."
+    need: "Daran erkennst du früh, welche größeren Kosten kommen, und kannst später belegen, wofür die Rücklage verwendet wurde."
+    where:
+      - "In der Post, im E-Mail-Postfach oder im Portal der Hausverwaltung."
+      - "Aushänge im Stiegenhaus fotografieren, oder deinen Mieter darum bitten."
+    tip: "E-Mails kannst du auch im Chat anhängen (.eml)."
+    links:
+      - {label: "Abrechnungen bei Eigentumswohnungen (Arbeiterkammer)", url: "https://www.arbeiterkammer.at/beratung/konsument/bauenundwohnen/eigentum/Abrechnungen-bei-Eigentumswohnungen.html"}
 
 - id: versicherung
   title: Versicherungspolizze bzw. Prämienvorschreibung (Wohnung)
@@ -108,6 +256,16 @@
   kind: yearly
   optional: true
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Die Polizze oder die jährliche Vorschreibung der Versicherung für die vermietete Wohnung."
+    need: "Prämien für die vermietete Wohnung gehören zu den Kosten der Vermietung."
+    where:
+      - "Im Kundenportal oder in der Post der Versicherung."
+      - "Sonst bei deinem Betreuer oder der Versicherung anfordern."
+    tip: "Nur Versicherungen, die du selbst für diese Wohnung zahlst. Die Versicherung des Hauses steckt meist schon in den Betriebskosten."
+    links:
+      - {label: "Broschüre Immobilien und Steuern (BMF, 2020)", url: "https://www.bmf.gv.at/dam/jcr:86f44b8d-3a8e-4202-a61e-49a742ece91e/ImmobilienSteuern-2020-Barrierefrei.pdf"}
+    page: e1b
 
 - id: reparaturen
   title: Rechnungen für Reparaturen und Instandhaltung
@@ -116,6 +274,17 @@
   kind: yearly
   optional: true
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Rechnungen für Arbeiten in der Wohnung, die du selbst bezahlt hast, z.B. Installateur, Elektriker oder Maler."
+    need: "Laufende Reparaturen kannst du im Jahr der Zahlung absetzen. Größere Erneuerungen bei Wohngebäuden, z.B. neue Fenster, müssen auf 15 Jahre verteilt werden."
+    where:
+      - "Beim Handwerker: Lass dir immer eine Rechnung mit Adresse der Wohnung geben."
+      - "Im E-Mail-Postfach nach „Rechnung“ suchen."
+      - "Auf dem Kontoauszug nachsehen und fehlende Rechnungen nachfordern."
+    tip: "Heb den Zahlungsbeleg dazu auf. Ob etwas sofort oder über 15 Jahre absetzbar ist, im Zweifel prüfen lassen."
+    links:
+      - {label: "Broschüre Immobilien und Steuern (BMF, 2020)", url: "https://www.bmf.gv.at/dam/jcr:86f44b8d-3a8e-4202-a61e-49a742ece91e/ImmobilienSteuern-2020-Barrierefrei.pdf"}
+    page: e1b
 
 - id: prognoserechnung
   title: Prognoserechnung (Totalüberschuss)
@@ -124,3 +293,14 @@
   kind: permanent
   optional: true
   source: https://www.bmf.gv.at/dam/jcr:060eafef-ba40-43e1-bce2-ac046673681c/250506_Steuerbuch2025_DE_BF.pdf
+  help:
+    what: "Eine Rechnung, die zeigt, dass die Vermietung über die Jahre gesehen insgesamt einen Überschuss bringt."
+    need: "Macht die Wohnung anfangs Verlust, kann das Finanzamt sie verlangen. Ohne Aussicht auf einen Überschuss gilt die Vermietung als Liebhaberei, und Verluste zählen nicht."
+    where:
+      - "Du brauchst sie erst, wenn das Finanzamt danach fragt."
+      - "Dann am besten von einer Steuerberatung erstellen lassen. Es gibt kein fertiges Formular in dieser App."
+      - "Grundlage sind Miete, Kosten, Kreditzinsen und der AfA-Plan auf der Seite AfA."
+    tip: "Für welchen Zeitraum gerechnet wird, hängt vom Fall ab. Frag die Steuerberatung."
+    links:
+      - {label: "Broschüre Immobilien und Steuern (BMF, 2020)", url: "https://www.bmf.gv.at/dam/jcr:86f44b8d-3a8e-4202-a61e-49a742ece91e/ImmobilienSteuern-2020-Barrierefrei.pdf"}
+    page: afa

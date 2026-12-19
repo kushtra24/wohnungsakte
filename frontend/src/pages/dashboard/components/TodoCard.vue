@@ -1,16 +1,15 @@
 <script setup>
 import { computed } from 'vue'
-import { documentUrl } from '@/api/documents'
 import BaseIcon from '@/components/base/BaseIcon.vue'
-import { documentStates, documentTitle } from '../documentStates'
+import { documentStates, documentTitle } from '@/utils/documentStates'
 
 const props = defineProps({ document: { type: Object, required: true } })
 const state = computed(() => documentStates[props.document.state])
 </script>
 
 <template>
-  <a
-    :href="documentUrl(document.id)"
+  <RouterLink
+    :to="{ name: 'document', params: { id: document.id } }"
     class="flex items-center justify-between gap-2 rounded-lg p-4 transition-colors duration-100"
     :class="state.card"
   >
@@ -20,5 +19,5 @@ const state = computed(() => documentStates[props.document.state])
       <span class="line-clamp-2 text-body wrap-break-word text-on-surface-variant">{{ state.detail(document) }}</span>
     </span>
     <BaseIcon :name="state.icon" :class="state.accent" />
-  </a>
+  </RouterLink>
 </template>

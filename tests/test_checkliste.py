@@ -21,6 +21,7 @@ def test_rules_file_is_valid():
     rules = load_rules()
     assert len({r.id for r in rules}) == len(rules), "duplicate ids"
     assert all(r.source.startswith("https://") for r in rules)
+    assert all(r.help.where and link.url.startswith("https://") for r in rules for link in r.help.links)
     checklist(P, 2026, rules)  # raises on unknown facts in `when`
 
 

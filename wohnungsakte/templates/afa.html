@@ -9,11 +9,11 @@
 
   {% if basis %}
     <table>
-      <tr><td>{{ price_label }} {% if kv_doc %}<small>(<a href="/documents/{{ kv_doc }}">{{ price_title }}</a>)</small>{% endif %}</td><td class="num">{{ eur(price) }}</td></tr>
+      <tr><td>{{ price_label }} {% if kv_doc %}<small>(<a href="/app/documents/{{ kv_doc }}">{{ price_title }}</a>)</small>{% endif %}</td><td class="num">{{ eur(price) }}</td></tr>
       {% if furniture %}<tr><td>− Inventar</td><td class="num">{{ eur(furniture) }}</td></tr>{% endif %}
       {% for name, v in costs.items() %}
         <tr><td>+ {{ rules.capitalised_costs.get(name, name) }}
-          <small>({% for id in cost_sources[name] %}<a href="/documents/{{ id }}">Beleg</a>{% if not loop.last %}, {% endif %}{% endfor %})</small></td>
+          <small>({% for id in cost_sources[name] %}<a href="/app/documents/{{ id }}">Beleg</a>{% if not loop.last %}, {% endif %}{% endfor %})</small></td>
           <td class="num">{{ eur(v) }}</td></tr>
       {% endfor %}
       <tr class="sum"><td>Anschaffungskosten</td><td class="num">{{ eur(basis.total) }}</td></tr>
