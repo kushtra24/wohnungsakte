@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import BaseField from '@/components/base/BaseField.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
-import KzBadge from './KzBadge.vue'
+import KzBadge from '@/components/base/KzBadge.vue'
 
 const props = defineProps({ field: { type: Object, required: true } })
 const text = computed(() => {

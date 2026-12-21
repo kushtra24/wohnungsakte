@@ -38,6 +38,12 @@ const router = createRouter({
       meta: { title: 'Fristen', year: true },
     },
     {
+      path: '/finanzonline',
+      name: 'finanzonline',
+      component: () => import('@/pages/finanzonline/FinanzOnlinePage.vue'),
+      meta: { title: 'FinanzOnline', year: true },
+    },
+    {
       path: '/e1',
       name: 'e1',
       component: () => import('@/pages/tax-form/E1Page.vue'),

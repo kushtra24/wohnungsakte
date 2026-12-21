@@ -4,7 +4,7 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { daysText } from '@/utils/deadlines'
 import { formatDate } from '@/utils/format'
-import SavedCheckbox from './SavedCheckbox.vue'
+import SavedCheckbox from '@/components/base/SavedCheckbox.vue'
 
 const props = defineProps({ deadline: { type: Object, required: true }, busy: Boolean })
 defineEmits(['tick'])

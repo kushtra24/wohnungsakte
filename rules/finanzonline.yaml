@@ -1,0 +1,122 @@
+# Steps in FinanzOnline for the E1 with Beilage E1b, in the order of the online form (as seen for the 2025 return).
+# German content, shown on the page /app/finanzonline.
+#
+# where   path in FinanzOnline
+# what    what to do, one line each
+# fields  values to copy: an answer key of rules/<form>_<year>.yaml, an app value (app.*, see wohnungsakte/finanzonline.py)
+#         or {label, const}
+# when    profile facts (checkliste.facts)
+# source  official page or form the step relies on
+steps:
+  - id: wechsel
+    title: Zur Einkommensteuererklärung wechseln (Erklärungswechsel)
+    where: Weitere Services → Erklärungen → Erklärungswechsel → „Wechsel zur Einkommensteuererklärung bzw. Änderung der Tätigkeit“
+    when: {rented: true}
+    what:
+      - "Nur nötig, wenn FinanzOnline für das Jahr nur die Arbeitnehmerveranlagung anbietet. Die hat keinen Platz für Mieteinnahmen."
+      - "Einkünfte: Vermietung und Verpachtung. Ort der Geschäftsleitung: deine Wohnadresse, nicht die der vermieteten Wohnung."
+      - "Eintragung im Firmenbuch: Nein. Beschäftigte Arbeitnehmer: 0. Normverbrauchsabgabe, Kraftfahrzeugsteuer, Werbeabgabe: nein."
+      - "Regelbesteuerungsantrag leer lassen: sonst verrechnest du Umsatzsteuer und bist 5 Jahre daran gebunden."
+      - "Der Gewinn ist nur eine Schätzung und darf nicht negativ sein. Der echte Wert kommt in die E1b."
+    fields:
+      - {label: "Wirtschaftszweig (ÖNACE)", const: "68.20-9"}
+      - app.beginn
+      - app.umsatz
+      - app.gewinn
+    source: https://tirol.arbeiterkammer.at/service/broschuerenundratgeber/SteuerundGeld/Merkblatt-Wichtige-Funktionen-im-FinanzOnline.pdf
+    const_source: https://www.statistik.at/kdb/downloads/pdf/prod/OENACE2025_DE_CAL.pdf   # Immobilienvermietung = M 68.20-9
+
+  - id: oeffnen
+    title: Einkommensteuererklärung öffnen
+    where: Startseite → Steuerjahr → Bearbeiten (sonst Weitere Services → Erklärungen)
+    what:
+      - "Oben muss „Einkommensteuererklärung für {year}“ stehen."
+      - "Nach jedem Abschnitt „Daten speichern“ wählen."
+    source: https://tirol.arbeiterkammer.at/service/broschuerenundratgeber/SteuerundGeld/Merkblatt-Wichtige-Funktionen-im-FinanzOnline.pdf
+
+  - id: allgemein
+    title: Allgemeine Daten
+    where: Daten eingeben → Allgemeine Daten
+    what:
+      - "Personenstand und Partner*in wie auf der Seite E1. Nicht verheiratet, aber mit Partner*in und Kind zusammen: „in Lebensgemeinschaft“."
+      - "Alleinverdiener-/Alleinerzieherabsetzbetrag nur auswählen, wenn die Seite E1 dort ein Ja zeigt."
+    fields: [personenstand, personenstand_seit, partner.nachname, partner.vorname, partner.svnr, fam.avab_check, avab, avab_kinder]
+    source: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E2
+
+  - id: e1b
+    title: Beilage E1b für die Wohnung
+    where: Daten eingeben → Außerbetriebliche Einkunftsarten → Vermietung und Verpachtung → Beilage E1b
+    what:
+      - "Lageadresse: die Adresse der vermieteten Wohnung. Ort: nur der Ortsname, z.B. Wien."
+      - "Kosten und AfA ohne Minus eintragen, das Formular zieht sie selbst ab."
+      - "Einnahmen: alles, was der Mieter im Jahr bezahlt hat, auch die Betriebskosten. Ohne Kaution."
+      - "Übrige Werbungskosten: ohne Rücklage, ohne Tilgung des Kredits."
+    fields: [objekt.strasse, objekt.hausnummer, objekt.stiege, objekt.tuer, objekt.plz, objekt.ort, objekt.ewaz,
+             vuv.neuvermoegen, vuv.ak_gesamt, vuv.gebaeudeanteil, vuv.gebaeudeanteil_anders, vuv.ak_gebaeude,
+             vuv.einnahmen, vuv.afa_9135, vuv.afa_9500, vuv.zinsen, vuv.instandhaltung, vuv.werbungskosten, vuv.ergebnis]
+    source: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E1b
+
+  - id: kz370
+    title: Ergebnis der E1b in die E1 (KZ 370)
+    where: Daten eingeben → Außerbetriebliche Einkunftsarten → Vermietung und Verpachtung (in der E1 selbst)
+    what:
+      - "„Summe aus allen Beilagen E1b und E11 sowie den Kennzahlen 546 bis 373“: genau das Ergebnis der E1b, ein Verlust mit Minus."
+      - "Weicht es ab, meldet FinanzOnline einen Fehler und nennt die „Beilagensumme“. Dann zuerst die E1b prüfen."
+      - "E11, KZ 546, 547 und 373 sowie die Einkünfteverteilung leer lassen."
+    fields: [vuv.ergebnis]
+    source: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E1
+
+  - id: arbeit
+    title: Einkünfte aus nichtselbständiger Arbeit
+    where: Daten eingeben → Außerbetriebliche Einkunftsarten → Nichtselbständige Arbeit
+    when: {employed: true}
+    what:
+      - "Das Gehalt nicht eintippen: der Arbeitgeber meldet es mit dem Lohnzettel."
+      - "Nur die Anzahl der Arbeitgeber und Kosten, die der Arbeitgeber nicht ersetzt hat."
+    fields: [arbeitgeber_anzahl, pendlerpauschale, pendlereuro, wk.gewerkschaft, wk.telearbeit_mobiliar, wk.beruf,
+             wk.digitale_arbeitsmittel, wk.arbeitsmittel, wk.fachliteratur, wk.reisekosten, wk.fortbildung, wk.sonstige]
+    source: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E2
+
+  - id: kinder
+    title: Familienbonus Plus (Beilage L1k)
+    where: Daten eingeben → Kinder (L1k)
+    when: {has_children: true}
+    what:
+      - "Eine Beilage je Kind, mit Name und Sozialversicherungsnummer des Kindes."
+      - "Auch beantragen, wenn ihn ein Arbeitgeber schon berücksichtigt hat, sonst droht eine Nachzahlung."
+      - "Beantragt der andere Elternteil den ganzen Familienbonus Plus: nichts beantragen."
+      - "Hat sich im Jahr etwas geändert (zusammengezogen, geheiratet, getrennt): die Beilage L1k-bF verwenden."
+    fields: [fam.fabo_total, fam.fabo_me, fam.l1k_line]
+    source: https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/steuertarif-steuerabsetzbetraege/familienbonus-plus.html
+
+  - id: lohnzettel
+    title: Lohnzettel prüfen
+    where: Daten eingeben → Lohnzettel und Datenübermittlungen
+    when: {employed: true}
+    what:
+      - "Jeder Arbeitgeber des Jahres muss dort stehen. Fehlt einer, zuerst dort nachfragen."
+    source: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E2
+
+  - id: vorberechnung
+    title: Vorberechnung
+    where: Vorberechnung
+    what:
+      - "Zeigt die voraussichtliche Gutschrift oder Nachzahlung. Es wird noch nichts gesendet."
+      - "Fehlermeldungen zeigen, was noch fehlt oder nicht zusammenpasst."
+    source: https://tirol.arbeiterkammer.at/service/broschuerenundratgeber/SteuerundGeld/Merkblatt-Wichtige-Funktionen-im-FinanzOnline.pdf
+
+  - id: senden
+    title: Prüfen und senden
+    where: Datenkorb (Gesamtübersicht der eingegebenen Daten) → Erklärung prüfen und senden
+    what:
+      - "Alles im Datenkorb mit dieser Seite vergleichen. Nach dem Senden ist keine Änderung online mehr möglich."
+      - "Die Bestätigung bzw. das PDF der gesendeten Erklärung speichern."
+    source: https://tirol.arbeiterkammer.at/service/broschuerenundratgeber/SteuerundGeld/Merkblatt-Wichtige-Funktionen-im-FinanzOnline.pdf
+
+  - id: danach
+    title: Danach
+    where: Weitere Services → Rückzahlung
+    what:
+      - "Eine Gutschrift aus der Einkommensteuererklärung bleibt meist am Steuerkonto: die Auszahlung unter „Rückzahlung“ beantragen."
+      - "Belege mindestens 7 Jahre aufbewahren, Unterlagen zum Grundstück 22 Jahre. Der Jahresordner auf der Seite Fristen hat alles beisammen."
+    source: https://tirol.arbeiterkammer.at/service/broschuerenundratgeber/SteuerundGeld/Merkblatt-Wichtige-Funktionen-im-FinanzOnline.pdf

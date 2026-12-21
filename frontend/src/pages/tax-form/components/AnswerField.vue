@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import BaseInput from '@/components/base/BaseInput.vue'
 import BaseSelectField from '@/components/base/BaseSelectField.vue'
-import KzBadge from './KzBadge.vue'
+import KzBadge from '@/components/base/KzBadge.vue'
 
 const props = defineProps({ field: { type: Object, required: true }, error: { type: String, default: '' } })
 const model = defineModel({ type: String, required: true })

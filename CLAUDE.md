@@ -35,6 +35,8 @@ it holds the scope and the decisions.
   - `deadlines.py`: dates of a tax year from `rules/fristen.yaml` (moved to the next working day where the law says so),
     ticks in `answers` as `frist.<id>`; yearly repeating reminders months before (`remind`) as Google Calendar links
     and .ics (`/api/deadlines/calendar`); page `/app/fristen`
+  - `finanzonline.py`: steps in FinanzOnline from `rules/finanzonline.yaml` with the E1/E1b values to copy, what is
+    still missing, ticks as answers `fo.<id>` per year; page `/app/finanzonline`
   - `year_folder.py`: receipts, entries, forms and an overview of one tax year as a ZIP (`/api/year-folder`, only from 127.0.0.1)
   - `backup.py`: the data folder as a ZIP (`/api/backup`, only from 127.0.0.1)
   - `notes.py`: Akte chat (`/chat`): attachments → text (eml/txt parsed, pdf/photo transcribed once),

@@ -16,7 +16,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import backup, bank, bookings, deadlines, e1, evaluation, intake, notes, overview, store, year_folder
+from . import backup, bank, bookings, deadlines, e1, evaluation, finanzonline, intake, notes, overview, store, year_folder
 from .checkliste import Profile, checklist, document_types
 
 app = FastAPI(title="Woonaktis")
@@ -682,6 +682,23 @@ def _need_profile() -> Profile:
     if (profile := _profile()) is None:
         raise HTTPException(404, "Kein Profil gefunden")
     return profile
+
+
+@app.get("/api/finanzonline")
+def api_finanzonline(year: int = date.today().year):
+    """Steps in FinanzOnline with the values to copy from the E1/E1b pages."""
+    profile = _profile()
+    return {"year": year, "profile_missing": profile is None, "available": e1.spec(year) is not None,
+            "steps": finanzonline.steps(db, profile, year) if profile and e1.spec(year) else []}
+
+
+@app.post("/api/finanzonline/{step_id}")
+def api_tick_step(step_id: str, year: int, body: TickBody):
+    try:
+        finanzonline.tick(db, step_id, year, body.done)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    return api_finanzonline(year)
 
 
 @app.get("/api/deadlines/calendar")

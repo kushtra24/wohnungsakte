@@ -1,7 +1,7 @@
 <script setup>
 import BaseCard from '@/components/base/BaseCard.vue'
 import DeadlineRow from '../components/DeadlineRow.vue'
-import SavedCheckbox from '../components/SavedCheckbox.vue'
+import SavedCheckbox from '@/components/base/SavedCheckbox.vue'
 
 defineProps({
   deadlines: { type: Array, required: true },

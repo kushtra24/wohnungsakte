@@ -38,10 +38,11 @@ import payments from '@material-symbols/svg-400/outlined/payments.svg?raw'
 import edit_document from '@material-symbols/svg-400/outlined/edit_document.svg?raw'
 import menu from '@material-symbols/svg-400/outlined/menu.svg?raw'
 import event from '@material-symbols/svg-400/outlined/event.svg?raw'
+import send from '@material-symbols/svg-400/outlined/send.svg?raw'
 
 export default {
   add, apartment, arrow_back, wand_stars, calculate, calendar_today, chat, check_circle, checklist, chevron_left, chevron_right, close,
   description, download, error, expand_more, folder_open, format_quote, info, lock, logout, open_in_new, pending_actions, photo_camera,
   progress_activity, radio_button_unchecked, science, upload_file, warning,
-  attach_file, edit_document, event, gavel, help, history, lightbulb, menu, payments, search,
+  attach_file, edit_document, event, gavel, help, history, lightbulb, menu, payments, search, send,
 }
