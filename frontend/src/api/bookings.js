@@ -20,7 +20,8 @@ import { request } from './client'
  * @property {string} difference
  * @property {{key: string, label: string, kz: string|null, sum: string, count: number, typed: string|null}[]} fields
  *   E1b fields the entries add up to; typed = amount entered in the E1b, which wins over the sum
- * @property {{document_id: number, title: string, category: string, amount: string, text: string}[]} suggestions
+ * @property {{document_id: number, title: string, category: string, amount: string, text: string, date: string, months: number}[]} suggestions
+ *   date and months: set for a Vorschreibung, the months in a row that have no entry yet
  * @property {number[]} rent_gaps months (1-12) without rent
  */
 

@@ -66,6 +66,16 @@ def test_import_once_split_the_reserve_and_learn(db):
     assert (hv["category"], hv["reserve"]) == ("betriebskosten", "")  # another amount: the share may have changed
 
 
+def test_reserve_comes_from_the_vorschreibung(db):
+    from test_bookings import _receipt
+    _receipt(db, "hv_vorschreibungen", monatsbetrag="210,00", ruecklagen="25,00; 10,50", gueltig_ab="01.01.2025")
+    text = NEW.replace('"Top 31"', '"Betriebskosten Top 31"')
+    hv = next(p for p in bank.preview(db, "n26", text.encode(), 2025)["payments"] if p["partner"].startswith("HV"))
+    assert (hv["category"], hv["reserve"]) == ("betriebskosten", "35.50")
+    other = text.replace("-210.0", "-220.0")  # not the amount of the Vorschreibung: nothing is assumed
+    assert next(p for p in bank.preview(db, "n26", other.encode(), 2025)["payments"] if p["partner"].startswith("HV"))["reserve"] == ""
+
+
 def test_refund_is_negative_and_bad_reserve_stores_nothing(db):
     back = NEW.replace("-210.0", "50.0")
     bank.save(db, pick(db, back, HV={"category": "betriebskosten"}))

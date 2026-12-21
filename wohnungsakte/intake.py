@@ -54,6 +54,12 @@ EXTRACT = {
         "jahresbetrag": "Grundsteuer für das ganze Jahr in EUR",
         "datum": "Datum des Bescheids",
     },
+    "hv_vorschreibungen": {  # rules/buchungen.yaml: monthly. The code subtracts the Rücklage, not the model
+        "monatsbetrag": "Monatlich zu zahlender Gesamtbetrag in EUR (inkl. USt)",
+        "ruecklagen": "Monatliche Beiträge zu Rücklagen (z.B. Reparaturrücklage, Rücklage Lift) in EUR. Jeden Betrag "
+                      "wie gedruckt, mehrere mit ; getrennt, nicht zusammenzählen. Leer, wenn es keine gibt",
+        "gueltig_ab": "Datum oder Monat, ab dem diese Vorschreibung gilt",
+    },
     "betriebskostenabrechnung": {
         "nachzahlung": "Nachzahlung des Eigentümers in EUR, leer wenn es ein Guthaben gibt",
         "guthaben": "Guthaben des Eigentümers in EUR, leer wenn es eine Nachzahlung gibt",

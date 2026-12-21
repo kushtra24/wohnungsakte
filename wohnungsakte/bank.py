@@ -120,7 +120,7 @@ def preview(db, bank: str, data: bytes, year: int) -> dict:
         k.update(source=r["source"], total=k.get("total", Decimal(0)) + Decimal(r["amount"]))
         k["reserve" if r["category"] == "ruecklage" and k.get("category") else "category"] = \
             r["amount"] if r["category"] == "ruecklage" and k.get("category") else r["category"]
-    out = []
+    out, vs = [], bookings.vorschreibungen(db)
     for p in payments:
         if p["date"].year != year:
             continue
@@ -129,9 +129,12 @@ def preview(db, bank: str, data: bytes, year: int) -> dict:
         category = before.get("category") or next(
             (c for word, comes_in, c in WORDS if comes_in == (p["amount"] > 0) and re.search(word, text, re.I)), "")
         same_total = category and before.get("total") == _signed(category, p["amount"])
+        # the Vorschreibung of that month has exactly this amount: its Rücklage part is known
+        v = bookings.vorschreibung_for(vs, p["date"].year, p["date"].month) if category == "betriebskosten" else None
+        from_doc = str(v["reserve"]) if v and v["reserve"] and v["total"] == -p["amount"] else ""
         out.append({"source": p["source"], "date": p["date"].isoformat(), "partner": p["partner"],
                     "partner_key": _partner(p), "reference": p["reference"], "amount": str(p["amount"]),
-                    "category": category, "reserve": before.get("reserve", "") if same_total else "",
+                    "category": category, "reserve": from_doc or (before.get("reserve", "") if same_total else ""),
                     "imported": p["source"] in imported,
                     "by_hand": (p["date"].isoformat(), abs(p["amount"])) in by_hand})
     return {"payments": out, "other_years": len(payments) - len(out)}

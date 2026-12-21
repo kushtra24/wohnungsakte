@@ -34,3 +34,11 @@ documents:
   versicherung: {category: versicherung, amount: betrag, text: [firma, datum]}
   grundsteuerbescheid: {category: grundsteuer, amount: jahresbetrag, text: [datum]}
   betriebskostenabrechnung: {category: betriebskosten, amount: nachzahlung, minus: guthaben, text: [datum]}
+
+# Documents with a payment every month, from `start` until a newer one of the same type starts.
+# total: the monthly amount; reserve: the parts for the Rücklage, not a cost while the Hausverwaltung only collects
+# them (see the category ruecklage). Only the rest becomes an entry.
+monthly:
+  hv_vorschreibungen: {category: betriebskosten, total: monatsbetrag, reserve: ruecklagen, start: gueltig_ab}
+monthly_why: Beiträge zur Rücklage sind erst absetzbar, wenn die Hausverwaltung sie für das Haus ausgibt
+monthly_source: https://www.bmf.gv.at/themen/steuern/immobilien-grundstuecke/vermietung-verpachtung/einkuenfte-aus-vermietung-und-verpachtung.html

@@ -212,7 +212,7 @@
       - "In der Post oder im E-Mail-Postfach, meist zum Jahreswechsel und bei jeder Änderung."
       - "Im Online-Portal der Hausverwaltung, wenn es eines gibt."
       - "Sonst bei der Hausverwaltung anfordern."
-    tip: "Die Rücklage ist meist erst absetzbar, wenn die Hausverwaltung das Geld ausgibt. Bitte prüfen lassen."
+    tip: "Die App liest Monatsbetrag und Rücklage aus und schlägt unter Einnahmen & Ausgaben die Monate ohne Eintrag vor, ohne Rücklage. Die Rücklage ist meist erst absetzbar, wenn die Hausverwaltung das Geld ausgibt."
     links:
       - {label: "Abrechnungen bei Eigentumswohnungen (Arbeiterkammer)", url: "https://www.arbeiterkammer.at/beratung/konsument/bauenundwohnen/eigentum/Abrechnungen-bei-Eigentumswohnungen.html"}
     page: e1b

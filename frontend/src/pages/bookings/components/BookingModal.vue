@@ -14,7 +14,7 @@ const props = defineProps({
 })
 const emit = defineEmits(['saved', 'close'])
 
-const form = reactive({ ...props.booking, amount: props.booking.amount.replace('.', ','), months: 1 })
+const form = reactive({ ...props.booking, amount: props.booking.amount.replace('.', ','), months: props.booking.months ?? 1 })
 const groups = { income: 'Einnahme', cost: 'Ausgabe', none: 'Nur merken' }
 const options = props.categories.map((c) => ({ value: c.id, label: `${groups[c.group]}: ${c.label}` }))
 const why = computed(() => props.categories.find((c) => c.id === form.category)?.why)
@@ -69,7 +69,7 @@ const confirming = ref(false)
         :options="years"
         hint="Regelmäßige Zahlungen rund um den Jahreswechsel können zum anderen Jahr gehören, bitte prüfen."
       />
-      <BaseSelectField v-if="!booking.id && !booking.document_id" v-model="form.months" label="Wie oft?" :options="months" />
+      <BaseSelectField v-if="!booking.id && (!booking.document_id || booking.months > 1)" v-model="form.months" label="Wie oft?" :options="months" />
       <BaseInput v-model="form.text" label="Notiz" maxlength="300" autocomplete="off" />
       <p v-if="booking.document_id" class="text-body text-on-surface-variant">Beleg: Dokument #{{ booking.document_id }}</p>
       <BaseAlert v-if="error" tone="error">{{ error }}</BaseAlert>

@@ -192,7 +192,7 @@ def test_form_saves_changes_and_reports_errors_per_field(api):
 def test_form_without_fields_profile_or_template(api, tmp_path):
     _, client = api
     r = client.get("/api/forms/e1", params={"year": 1999}).json()
-    assert not r["available"] and 2025 in r["years"]
+    assert not r["available"] and {2024, 2025} <= set(r["years"])
     assert client.post("/api/forms/e1", params={"year": 1999}, json={"values": {}}).status_code == 404
     assert client.get("/api/forms/e9").status_code == 422
     assert not client.get("/api/forms/e1", params={"year": 2025}).json()["has_template"]

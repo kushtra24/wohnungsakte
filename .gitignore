@@ -16,3 +16,5 @@ profile.yaml
 # frontend build
 node_modules/
 /frontend/dist/
+.idea
+.idea/*

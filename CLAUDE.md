@@ -28,7 +28,8 @@ it holds the scope and the decisions.
   - `afa.py`: AfA basis, yearly AfA and the whole plan until the building is written off (pure, rules from `rules/afa.yaml`); `overview.py` feeds it
     the confirmed document values for the `/afa` page
   - `bookings.py`: Einnahmen & Ausgaben (`/app/buchungen`), one entry per payment, categories and their E1b field in
-    `rules/buchungen.yaml`. `e1.answers_with_bookings` puts the sums into empty E1b fields; a typed amount always wins
+    `rules/buchungen.yaml`. Receipts there become suggestions; a Vorschreibung (`monthly`) suggests its cost minus the
+    Rücklage for each month without an entry and gives the bank import its Rücklage. `e1.answers_with_bookings` puts the sums into empty E1b fields; a typed amount always wins
   - `bank.py`: bank CSV → payments to choose from → entries; no model involved. Only N26 works, the other banks in
     `BANKS` are placeholders (`TODO(bank)`)
   - `deadlines.py`: dates of a tax year from `rules/fristen.yaml` (moved to the next working day where the law says so),

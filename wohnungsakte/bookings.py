@@ -6,6 +6,7 @@ regular payments around New Year can belong to the neighbouring year. Nothing he
 
 import calendar
 import json
+import re
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from functools import cache
@@ -117,9 +118,9 @@ def rent_gaps(db, profile: Profile, year: int, today: date | None = None) -> lis
             if start <= (year, m) < (today.year, today.month) and m not in paid] if paid else []
 
 
-def suggestions(db, year: int) -> list[dict]:
+def suggestions(db, year: int, today: date | None = None) -> list[dict]:
     """Confirmed receipts of the year that have an amount but no entry yet. The payment date is left to the user:
-    the receipt only has its own date."""
+    the receipt only has its own date. Then the months a Vorschreibung covers but nothing was entered for."""
     booked = {r["document_id"] for r in db.execute("SELECT document_id FROM bookings WHERE document_id IS NOT NULL")}
     titles = document_types()
     out = []
@@ -135,9 +136,82 @@ def suggestions(db, year: int) -> list[dict]:
                 continue  # not an amount: the value has to be corrected in the document first
             if total:
                 out.append({"document_id": doc_id, "title": titles[item_id], "category": rule["category"],
-                            "amount": str(total), "text": ", ".join(v for n in rule["text"] if (v := value(n)))})
-    return sorted(out, key=lambda s: s["document_id"])
+                            "amount": str(total), "date": "", "months": 1,
+                            "text": ", ".join(v for n in rule["text"] if (v := value(n)))})
+    return sorted(out, key=lambda s: s["document_id"]) + _monthly_suggestions(db, year, today or date.today())
 
 
 def can_book(d) -> bool:
-    return d["item_id"] in rules()["documents"] and bool(json.loads(d["fields"] or "[]"))
+    return d["item_id"] in rules()["documents"] | rules()["monthly"] and bool(json.loads(d["fields"] or "[]"))
+
+
+MONTHS = {"jän": 1, "jan": 1, "feb": 2, "mär": 3, "mar": 3, "apr": 4, "mai": 5, "may": 5, "jun": 6, "jul": 7,
+          "aug": 8, "sep": 9, "okt": 10, "oct": 10, "nov": 11, "dez": 12, "dec": 12}
+
+
+def month_of(raw: str) -> tuple[int, int] | None:
+    """'01.03.2025', '2025-03-01', '03/2025', 'ab März 2025' -> (2025, 3); None if there is no month."""
+    s = (raw or "").casefold()
+    if m := re.search(r"\b(\d{4})-(\d{1,2})-\d{1,2}\b", s):
+        year, month = int(m[1]), int(m[2])
+    elif m := re.search(r"\b\d{1,2}\.\s*(\d{1,2})\.\s*(\d{4})\b", s) or re.search(r"\b(\d{1,2})\s*[./]\s*(\d{4})\b", s):
+        month, year = int(m[1]), int(m[2])
+    elif m := re.search(r"\b([a-zäö]{3})[a-zäö]*\.?\s+(\d{4})\b", s):
+        month, year = MONTHS.get(m[1], 0), int(m[2])
+    else:
+        return None
+    return (year, month) if 1 <= month <= 12 else None
+
+
+def vorschreibungen(db) -> list[dict]:
+    """Confirmed monthly documents (rules: monthly) that can be read, oldest start first.
+    cost = total minus every Rücklage part."""
+    out = []
+    for item_id, r in rules()["monthly"].items():
+        for doc_id, fields in store.confirmed_fields(db, item_id):
+            value = lambda name: (fields.get(name) or {}).get("value", "")  # noqa: E731, B023
+            try:
+                total = afa.parse_eur(value(r["total"]))
+                parts = [afa.parse_eur(p) for p in re.split(r"[;\n]", value(r["reserve"])) if p.strip()]
+            except InvalidOperation:
+                continue  # not an amount: the value has to be corrected in the document first
+            if None in parts:
+                continue  # a Rücklage without a number would be counted as a cost
+            reserve = sum(parts, Decimal(0))
+            start = month_of(value(r["start"]))
+            if total and start and 0 <= reserve < total:
+                out.append({"document_id": doc_id, "item_id": item_id, "category": r["category"], "start": start,
+                            "total": total, "reserve": reserve, "cost": total - reserve})
+    return sorted(out, key=lambda v: (v["start"], v["document_id"]))
+
+
+def vorschreibung_for(vs: list[dict], year: int, month: int) -> dict | None:
+    """The one in force in that month: the newest that started before or in it."""
+    return next((v for v in reversed(vs) if v["start"] <= (year, month)), None)
+
+
+def _monthly_suggestions(db, year: int, today: date) -> list[dict]:
+    """Months of the year that a Vorschreibung covers and that have no entry of its category yet, as runs of months.
+    The date is the 1st of the first month: the actual day of payment is left to the user."""
+    vs = vorschreibungen(db)
+    ids = {v["document_id"] for v in vs}
+    # ponytail: any entry of the category without another receipt counts as that month's payment, e.g. one typed by
+    # hand; a Nachzahlung typed without its Abrechnung therefore hides one month. Match by amount if that happens.
+    paid = {(lambda d: d.month if d.year == year else 1 if d.year < year else 12)(date.fromisoformat(b["date"]))
+            for b in all_of(db, year)
+            if b["category"] in {v["category"] for v in vs} and (b["document_id"] is None or b["document_id"] in ids)}
+    runs: list[dict] = []
+    for m in range(1, 13):
+        v = vorschreibung_for(vs, year, m)
+        if (year, m) > (today.year, today.month) or v is None or m in paid:
+            continue
+        if runs and runs[-1]["v"] is v and runs[-1]["last"] == m - 1:
+            runs[-1]["last"] = m
+        else:
+            runs.append({"v": v, "first": m, "last": m})
+    titles = document_types()
+    reserve = lambda v: f"{v['reserve']:.2f}".replace(".", ",")  # noqa: E731
+    return [{"document_id": r["v"]["document_id"], "title": titles[r["v"]["item_id"]], "category": r["v"]["category"],
+             "amount": str(r["v"]["cost"]), "date": f"{year}-{r['first']:02d}-01", "months": r["last"] - r["first"] + 1,
+             "text": f"Vorschreibung ohne Rücklage ({reserve(r['v'])} €)" if r["v"]["reserve"] else "Vorschreibung"}
+            for r in runs]

@@ -30,6 +30,8 @@ def test_rules_fit_the_form_and_the_intake():
     for item_id, r in bookings.rules()["documents"].items():
         names = {r["amount"], *r["text"], *([r["minus"]] if "minus" in r else [])}
         assert r["category"] in bookings.categories() and names <= intake.EXTRACT[item_id].keys()
+    for item_id, r in bookings.rules()["monthly"].items():
+        assert r["category"] in bookings.categories() and {r["total"], r["reserve"], r["start"]} <= intake.EXTRACT[item_id].keys()
 
 
 def test_monthly_entries_and_sums(db):
@@ -97,6 +99,34 @@ def test_receipts_are_suggested_until_entered(db):
         (a, "185.00", "Gruber, 18.01.2025"), (b, "-50.00", "")]
     bookings.add(db, date(2025, 1, 20), "reparatur", "185", document_id=a)
     assert [s["document_id"] for s in bookings.suggestions(db, 2025)] == [b]
+
+
+@pytest.mark.parametrize("raw, month", [
+    ("01.03.2025", (2025, 3)), ("ab 1. 3. 2025", (2025, 3)), ("2025-03-01", (2025, 3)), ("03/2025", (2025, 3)),
+    ("ab März 2025", (2025, 3)), ("Jänner 2026", (2026, 1)), ("Dez. 2024", (2024, 12)), ("13/2025", None), ("", None),
+    ("laufend", None)])
+def test_month_of(raw, month):
+    assert bookings.month_of(raw) == month
+
+
+def test_vorschreibung_months_without_entries_are_suggested_without_the_reserve(db):
+    vs = "hv_vorschreibungen"
+    a = _receipt(db, vs, year=2024, monatsbetrag="150,00", ruecklagen="25,00; 10,50", gueltig_ab="01.11.2024")
+    b = _receipt(db, vs, monatsbetrag="EUR 160,00", ruecklagen="25,00;10,50", gueltig_ab="April 2025")
+    _receipt(db, vs, monatsbetrag="99", ruecklagen="unleserlich", gueltig_ab="01.01.2025")  # can't be read: ignored
+    _receipt(db, vs, monatsbetrag="99", ruecklagen="", gueltig_ab="")
+    abrechnung = _receipt(db, "betriebskostenabrechnung", nachzahlung="40", guthaben="", datum="")
+    bookings.add(db, date(2025, 2, 5), "betriebskosten", "114,50")  # February paid, e.g. from the bank
+    bookings.add(db, date(2025, 3, 20), "betriebskosten", "40", document_id=abrechnung)  # not a monthly payment
+    june = date(2025, 6, 15)
+    got = [(s["document_id"], s["amount"], s["date"], s["months"]) for s in bookings.suggestions(db, 2025, june)
+           if s["document_id"] != abrechnung]
+    assert got == [(a, "114.50", "2025-01-01", 1), (a, "114.50", "2025-03-01", 1), (b, "124.50", "2025-04-01", 3)]
+    assert [(s["date"], s["months"]) for s in bookings.suggestions(db, 2024, june)] == [("2024-11-01", 2)]
+    assert bookings.suggestions(db, 2025, june)[-1]["text"] == "Vorschreibung ohne Rücklage (35,50 €)"
+    bookings.add(db, date(2025, 4, 1), "betriebskosten", "124,50", document_id=b, months=3)
+    assert [s["date"] for s in bookings.suggestions(db, 2025, june) if s["document_id"] != abrechnung] == [
+        "2025-01-01", "2025-03-01"]
 
 
 def test_api_add_change_delete_and_use(api):  # noqa: F811
