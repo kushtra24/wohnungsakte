@@ -1,0 +1,35 @@
+# Rent increase (Wertsicherung) of a rented flat, Mieten-Wertsicherungsgesetz (MieWeG), in force since 1.1.2026.
+# The money logic is wohnungsakte/miete.py; the yearly check (miete.check) asks an answer model what changed.
+source: https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20013068
+explained: https://www.konsumentenfragen.at/konsumentenfragen/Bauen__Wohnen_und_Versorgungsleistungen/Wohnen/Rund_um_die_Miete/Neuerungen-im-Mietrecht-ab-1.1.2026.html
+
+# § 1 Abs. 2 Z 1: once a year on 1 April, by the average change of the VPI 2020 in the previous calendar year
+# (consecutive annual averages, unrounded); above 3 % only half of the part over 3 points counts.
+day: [4, 1]
+full_up_to: 0.03
+above_counts: 0.5
+# § 1 Abs. 3: flats with rent limits of the MRG (Vollanwendung: Richtwert, Kategorie, angemessener Mietzins):
+# the change of these years counts at most with this share
+capped_years: {2025: 0.01, 2026: 0.02}
+# § 1 Abs. 2 Z 3: half a cent or less down, more than half a cent up
+
+# Which flats: § 1 MRG. The MieWeG covers Voll- and Teilanwendung (§ 1 Abs. 1 MieWeG); not one- and two-family
+# houses, Genossenschaft and subsidised flats (not supported here).
+mrg_source: https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10002531&Paragraf=1
+kinds:
+  teil: {label: "Eigentumswohnung in einem Haus mit Baubewilligung nach dem 8. Mai 1945", capped: false,
+         why: "Teilanwendung des MRG: der Mietzins ist frei vereinbart, das allgemeine Berechnungsmodell gilt."}
+  voll: {label: "Altbau: Haus mit Baubewilligung bis 8. Mai 1945 (Richtwert-/Kategoriemietzins)", capped: true,
+         why: "Vollanwendung des MRG: Mietzinsbeschränkung, 2026 und 2027 gelten zusätzlich die Obergrenzen."}
+  aus: {label: "Haus mit höchstens zwei Wohnungen", capped: false, none: true,
+        why: "Nicht im MRG und nicht im MieWeG: es gilt nur, was im Mietvertrag steht. Die App rechnet das nicht."}
+
+# Verbraucherpreisindex 2020, annual averages (Ø). Updated from the file below; these are the values as published.
+vpi_source: https://www.statistik.at/fileadmin/pages/214/2_Verbraucherpreisindizes_ab_1990.pdf
+vpi_2020:
+  2020: "100.0"
+  2021: "102.8"
+  2022: "111.6"
+  2023: "120.3"
+  2024: "123.8"
+  2025: "128.2"

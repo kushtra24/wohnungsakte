@@ -92,6 +92,15 @@ deadlines:
     todo: true
     document: betriebskostenabrechnung
     source: https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20001921&Paragraf=34
+  - id: wertsicherung
+    title: Mieterhöhung zum 1. April {year} prüfen
+    calendar: Mieterhöhung (Wertsicherung) zum 1. April prüfen
+    remind: []
+    why: Die Miete darf nur am 1. April an den Verbraucherpreisindex angepasst werden. Die Seite Miete rechnet den Betrag aus und prüft, was neu ist.
+    date: [3, 1]
+    plus: 0
+    when: {rented_before: true}
+    source: https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20013068
   - id: zinsen
     title: Ab jetzt können Zinsen auf eine Nachzahlung für {year} anfallen
     calendar: Zinsen auf eine Steuernachzahlung fürs Vorjahr beginnen

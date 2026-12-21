@@ -37,6 +37,10 @@ it holds the scope and the decisions.
     and .ics (`/api/deadlines/calendar`); page `/app/fristen`
   - `finanzonline.py`: steps in FinanzOnline from `rules/finanzonline.yaml` with the E1/E1b values to copy, what is
     still missing, ticks as answers `fo.<id>` per year; page `/app/finanzonline`
+  - `miete.py`: rent increase on 1 April (Mieten-Wertsicherungsgesetz, `rules/miete.yaml`), page `/app/miete`. Rent,
+    base month and kind of flat are answers `miete.*` (year 0), else from the confirmed Mietvertrag. VPI 2020 annual
+    averages from the YAML plus `<data>/vpi.json` (`update_index` reads Statistik Austria's PDF, no model). `check`
+    asks the answer model once a year what changed (stored as answer `miete.check` of the year); it never calculates
   - `year_folder.py`: receipts, entries, forms and an overview of one tax year as a ZIP (`/api/year-folder`, only from 127.0.0.1)
   - `backup.py`: the data folder as a ZIP (`/api/backup`, only from 127.0.0.1)
   - `notes.py`: Akte chat (`/chat`): attachments → text (eml/txt parsed, pdf/photo transcribed once),

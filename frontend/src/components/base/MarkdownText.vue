@@ -1,7 +1,7 @@
 <script setup>
 import { computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { renderMarkdown } from '../answer'
+import { renderMarkdown } from '@/utils/markdown'
 
 const props = defineProps({ text: { type: String, required: true } })
 const base = import.meta.env.BASE_URL

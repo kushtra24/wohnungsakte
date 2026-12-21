@@ -4,6 +4,7 @@ export const navItems = [
   { label: 'Buchungen', icon: 'payments', to: { name: 'bookings' } },
   { label: 'AfA', icon: 'calculate', to: { name: 'afa' } },
   { label: 'Fristen', icon: 'event', to: { name: 'deadlines' } },
+  { label: 'Miete', icon: 'trending_up', to: { name: 'rent' } },
   { label: 'FinanzOnline', icon: 'send', to: { name: 'finanzonline' } },
   { label: 'Chat', icon: 'chat', to: { name: 'chat' } },
 ]

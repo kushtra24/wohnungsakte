@@ -58,6 +58,7 @@ def facts(p: Profile, year: int) -> dict[str, bool]:
     return {
         "rented": p.rental_start.year <= year,
         "first_rental_year": p.rental_start.year == year,
+        "rented_before": p.rental_start.year < year,  # rent increases start in the full calendar year after
         "purchase_year": p.purchase_date.year == year,
         "auction": p.auction,
         "employed": year in p.employed_years,

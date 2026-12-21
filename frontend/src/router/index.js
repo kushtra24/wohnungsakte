@@ -38,6 +38,12 @@ const router = createRouter({
       meta: { title: 'Fristen', year: true },
     },
     {
+      path: '/miete',
+      name: 'rent',
+      component: () => import('@/pages/rent/RentPage.vue'),
+      meta: { title: 'Mieterhöhung', year: true },
+    },
+    {
       path: '/finanzonline',
       name: 'finanzonline',
       component: () => import('@/pages/finanzonline/FinanzOnlinePage.vue'),

@@ -3,11 +3,12 @@ import json
 import sqlite3
 import tempfile
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import Decimal, InvalidOperation
 from pathlib import Path
 from typing import Literal
 from urllib.parse import quote, urlencode
 
+import httpx
 from fastapi import FastAPI, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -16,7 +17,8 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import backup, bank, bookings, deadlines, e1, evaluation, finanzonline, intake, notes, overview, store, year_folder
+from . import (afa, backup, bank, bookings, deadlines, e1, evaluation, finanzonline, intake, miete, notes, overview, store,
+               year_folder)
 from .checkliste import Profile, checklist, document_types
 
 app = FastAPI(title="Woonaktis")
@@ -699,6 +701,112 @@ def api_tick_step(step_id: str, year: int, body: TickBody):
     except ValueError as e:
         raise HTTPException(400, str(e)) from None
     return api_finanzonline(year)
+
+
+RENT = ("miete.art", "miete.hauptmietzins", "miete.basis", "miete.klausel")  # answers for every year
+
+
+def _rent_settings() -> dict[str, str]:
+    """Saved answers, else what the confirmed Mietvertrag says."""
+    saved = store.answers(db, 0)
+    contract = next((f for _, f in store.confirmed_fields(db, "mietvertrag")), {})
+    value = lambda n: (contract.get(n) or {}).get("value", "")  # noqa: E731
+    found = {"miete.hauptmietzins": value("hauptmietzins"),
+             "miete.basis": "{1:02d}.{0}".format(*m) if (m := bookings.month_of(value("abschluss"))) else "",
+             "miete.klausel": "ja" if value("wertsicherung") else ""}
+    return {k: saved.get(k) or found.get(k, "") for k in RENT} | {"clause": value("wertsicherung")}
+
+
+@app.get("/api/miete")
+def api_rent(year: int = date.today().year):
+    """Rent increase on 1 April of the year, what the law says and the last news check."""
+    s, r = _rent_settings(), miete.rules()
+    kind = r["kinds"].get(s["miete.art"])
+    result, problem = None, ""
+    base = bookings.month_of(s["miete.basis"])
+    try:
+        rent = afa.parse_eur(s["miete.hauptmietzins"])
+    except InvalidOperation:
+        rent = None
+    if s["miete.klausel"] == "nein":
+        problem = "Ohne Wertsicherungsklausel im Mietvertrag darf die Miete nicht erhöht werden."
+    elif kind and kind.get("none"):
+        problem = kind["why"]
+    elif not (kind and rent and base and s["miete.klausel"]):
+        problem = "Für die Berechnung fehlen noch Angaben oben."
+    else:
+        result = miete.increase(rent, base, year, kind["capped"])
+        if result["missing"]:
+            problem = f"Der Jahresdurchschnitt des VPI für {result['missing']} ist noch nicht da. Index aktualisieren."
+            result = None
+        elif not result["years"]:
+            problem = (f"Für {year} ist die Anpassung schon eingetragen. Die nächste ist am 1. April {year + 1}."
+                       if base == (year - 1, 12) else
+                       f"Am 1. April {year} gibt es noch keine Anpassung: erst im vollen Kalenderjahr nach dem Vertragsabschluss.")
+            result = None
+    idx = miete.index()
+    pct = lambda d: f"{d * 100:.2f}".replace(".", ",")  # noqa: E731
+    return {
+        "year": year, "settings": s, "kinds": [{"id": k, **v} for k, v in r["kinds"].items()],
+        "result": result and {"rent": str(result["rent"]), "new": str(result["new"]), "difference": str(result["difference"]),
+                              "years": [{"year": y["year"], "change": pct(y["change"]), "counted": pct(y["counted"]),
+                                         "months": y["months"]} for y in result["years"]]},
+        "problem": problem, "index": [{"year": y, "value": str(v)} for y, v in sorted(idx.items())],
+        "check": miete.last_check(db, year), "source": r["source"], "explained": r["explained"],
+        "vpi_source": r["vpi_source"], "mrg_source": r["mrg_source"],
+    }
+
+
+class RentBody(BaseModel):
+    values: dict[str, str]
+
+
+@app.post("/api/miete/settings")
+def api_rent_settings(year: int, body: RentBody):
+    v = {k: body.values.get(k, "").strip() for k in RENT}
+    if v["miete.art"] and v["miete.art"] not in miete.rules()["kinds"]:
+        raise HTTPException(400, "Unbekannte Art der Wohnung")
+    if v["miete.klausel"] not in ("", "ja", "nein"):
+        raise HTTPException(400, "Wertsicherungsklausel: ja oder nein")
+    if v["miete.basis"] and not bookings.month_of(v["miete.basis"]):
+        raise HTTPException(400, "Monat als MM.JJJJ eingeben, z.B. 10.2024")
+    try:
+        if v["miete.hauptmietzins"] and not afa.parse_eur(v["miete.hauptmietzins"]):
+            raise InvalidOperation
+    except InvalidOperation:
+        raise HTTPException(400, f"„{v['miete.hauptmietzins']}“ ist kein Betrag") from None
+    for k, value in v.items():
+        store.save_answer(db, k, 0, value)
+    return api_rent(year)
+
+
+@app.post("/api/miete/applied")
+def api_rent_applied(year: int):
+    """The increase was done: the new rent is the base for the next one, from December of the year before."""
+    page = api_rent(year)
+    if not page["result"]:
+        raise HTTPException(400, page["problem"] or "Keine Anpassung")
+    store.save_answer(db, "miete.hauptmietzins", 0, page["result"]["new"])
+    store.save_answer(db, "miete.basis", 0, f"12.{year - 1}")
+    return api_rent(year)
+
+
+@app.post("/api/miete/index")
+def api_rent_index(year: int):
+    try:
+        miete.update_index()
+    except (httpx.HTTPError, ValueError) as e:
+        raise HTTPException(502, f"Statistik Austria nicht erreichbar oder Datei geändert: {e}") from None
+    return api_rent(year)
+
+
+@app.post("/api/miete/check")
+def api_rent_check(year: int):
+    try:
+        miete.check(db, year)
+    except RuntimeError as e:
+        raise HTTPException(502, str(e)) from None
+    return api_rent(year)
 
 
 @app.get("/api/deadlines/calendar")

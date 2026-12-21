@@ -4,7 +4,7 @@ import BaseCard from '@/components/base/BaseCard.vue'
 import BaseIcon from '@/components/base/BaseIcon.vue'
 import { formatDateTime } from '@/utils/format'
 import { splitAnswer } from '../answer'
-import MarkdownText from './MarkdownText.vue'
+import MarkdownText from '@/components/base/MarkdownText.vue'
 
 const props = defineProps({ message: { type: Object, required: true } })
 const answer = computed(() => splitAnswer(props.message.text))

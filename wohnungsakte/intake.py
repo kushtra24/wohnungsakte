@@ -35,6 +35,11 @@ EXTRACT = {
                     "der Betrag für dieses eine Objekt, nicht die Summe aller Objekte",
         "zuschlagsdatum": "Datum des Zuschlags",
     },
+    "mietvertrag": {  # page Miete (rules/miete.yaml)
+        "hauptmietzins": "Monatlicher Hauptmietzins in EUR, ohne Betriebskosten und ohne USt",
+        "abschluss": "Datum des Vertragsabschlusses (Unterschrift), nicht der Mietbeginn",
+        "wertsicherung": "Die Wertsicherungsklausel (Index, Basismonat, Schwellenwert), wörtlich. Leer, wenn es keine gibt",
+    },
     "kaufnebenkosten": {
         name: f"{title}: zu zahlender Betrag in EUR (brutto)"
         for name, title in afa.load_rules()["capitalised_costs"].items()

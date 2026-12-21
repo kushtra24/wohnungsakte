@@ -36,9 +36,9 @@ def test_good_document_pauses_for_review_then_confirms(env, monkeypatch):
     assert store.get(db, doc)["status"] == "review"
     assert store.get(db, doc)["item_id"] == "grundsteuerbescheid"
 
-    intake.resume(graph, db, doc, {"accept": True, "item_id": "mietvertrag"})  # user corrected the type
+    intake.resume(graph, db, doc, {"accept": True, "item_id": "lohnzettel"})  # user corrected the type
     d = store.get(db, doc)
-    assert (d["status"], d["item_id"], d["fields_status"]) == ("confirmed", "mietvertrag", None)
+    assert (d["status"], d["item_id"], d["fields_status"]) == ("confirmed", "lohnzettel", None)
 
 
 def test_blurry_document_asks_for_retake_and_never_classifies(env, monkeypatch):
@@ -186,7 +186,7 @@ def test_values_can_be_read_later_for_a_document_confirmed_without_them(env, mon
     monkeypatch.setattr(llm, "extract", fake_extract({"kaufpreis": "250.000,-"}))
     doc = store.add_document(db, 2025, [b"p1"])
     intake.start(graph, db, doc)
-    intake.resume(graph, db, doc, {"accept": True, "item_id": "mietvertrag"})  # run ends without values
+    intake.resume(graph, db, doc, {"accept": True, "item_id": "lohnzettel"})  # run ends without values
     store.update(db, doc, item_id="kaufvertrag")  # as an old run left it
     assert intake.can_read_values(store.get(db, doc))
 

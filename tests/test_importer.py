@@ -30,12 +30,12 @@ def test_labelled_photo_groups_become_confirmed_documents_once(env, monkeypatch,
     for n in ("a.jpg", "b.jpg", "c.jpg", "d.jpg"):
         (photos / n).write_bytes(b"\xff\xd8 " + n.encode())
     evaluation.save_labels([{"item_id": "kaufvertrag", "pages": ["a.jpg", "b.jpg"]},
-                            {"item_id": "mietvertrag", "pages": ["c.jpg"]}])
+                            {"item_id": "lohnzettel", "pages": ["c.jpg"]}])
 
     importer.import_photos(db, graph, 2025)
     k, m = store.all_documents(db)[::-1]
     assert (k["status"], k["item_id"], k["pages"], k["fields_status"]) == ("confirmed", "kaufvertrag", 2, "review")
-    assert (m["status"], m["item_id"], m["fields_status"], m["text"]) == ("confirmed", "mietvertrag", None, "Transkript")
+    assert (m["status"], m["item_id"], m["fields_status"], m["text"]) == ("confirmed", "lohnzettel", None, "Transkript")
     assert "1 Fotos ohne Label" in capsys.readouterr().out  # d.jpg
 
     importer.import_photos(db, graph, 2025)
