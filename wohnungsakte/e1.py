@@ -13,7 +13,7 @@ from pathlib import Path
 import yaml
 from pypdf import PdfReader, PdfWriter
 
-from . import afa, bookings, overview, store
+from . import afa, bookings, family, overview, store
 from .checkliste import Profile, facts
 
 RULES_DIR = Path(__file__).parent.parent / "rules"
@@ -138,6 +138,8 @@ def _calc(db, profile: Profile, year: int, answers: dict[str, str]) -> dict[str,
         calc["wk_total"] = (str(wk + afa_year), "berechnet: Werbungskosten inkl. AfA")
         calc["vuv_result"] = (str(vuv_result(Decimal(answers["vuv.einnahmen"]), wk, afa_year)),
                               "berechnet: Einnahmen − Werbungskosten − AfA")
+    if rules := (spec(year) or {}).get("familie"):
+        calc |= family.calc(rules, answers)
     return calc
 
 

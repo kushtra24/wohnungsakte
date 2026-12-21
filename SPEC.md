@@ -64,4 +64,5 @@ UI language German, code and README English.
 4. Hints with citations (RAG over official sources).
 5. Bank CSV import: N26 works. TODO: Erste/George, Raiffeisen, Bank Austria, BAWAG and ING are placeholders in the list
    (`TODO(bank)` in `wohnungsakte/bank.py`).
-6. Later: deadline calendar (.ics), synthetic demo dataset + public demo.
+6. Deadlines with calendar export (.ics) and the year folder (ZIP): done.
+7. Later: repairs over 15 years, rent increase check, synthetic demo dataset + public demo.

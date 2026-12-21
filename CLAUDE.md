@@ -31,6 +31,10 @@ it holds the scope and the decisions.
     `rules/buchungen.yaml`. `e1.answers_with_bookings` puts the sums into empty E1b fields; a typed amount always wins
   - `bank.py`: bank CSV → payments to choose from → entries; no model involved. Only N26 works, the other banks in
     `BANKS` are placeholders (`TODO(bank)`)
+  - `deadlines.py`: dates of a tax year from `rules/fristen.yaml` (moved to the next working day where the law says so),
+    ticks in `answers` as `frist.<id>`; yearly repeating reminders months before (`remind`) as Google Calendar links
+    and .ics (`/api/deadlines/calendar`); page `/app/fristen`
+  - `year_folder.py`: receipts, entries, forms and an overview of one tax year as a ZIP (`/api/year-folder`, only from 127.0.0.1)
   - `backup.py`: the data folder as a ZIP (`/api/backup`, only from 127.0.0.1)
   - `notes.py`: Akte chat (`/chat`): attachments → text (eml/txt parsed, pdf/photo transcribed once),
     the whole Akte as text context, `send()` stores both sides of the chat; photo/PDF attachments
@@ -49,6 +53,8 @@ it holds the scope and the decisions.
     `rules/<form>_<year>.yaml` (question, KZ, PDF field, `computed`/`const`), answers in the `answers` table shared
     by both forms (year 0 = personal data for every year). Computed: AfA (KZ 9135 if accelerated, else 9500),
     Anschaffungskosten 9409/9410, Gebäudeanteil, result (KZ 370). Fills `<data>/E1.pdf` / `<data>/E1b.pdf` with pypdf
+  - `family.py`: children and partner (Absetzbeträge, Familienbonus Plus) from the E1 answers `fam.*`; those fields are
+    `helper: true`: not on the official form, not in the PDF or the copy list
   - `evaluation.py`: labels (`/labels` page) + eval runner, results in `<data>/eval/results/`
   - `app.py`: FastAPI routes, `templates/`
 - `frontend/` – Vue 3 (plain JS, JSDoc types, `@` = `src/`), Vite, Tailwind 4 (design tokens in `src/style.css`).

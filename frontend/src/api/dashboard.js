@@ -16,6 +16,7 @@ import { request } from './client'
 /**
  * @param {number} year
  * @returns {Promise<{year: number, profile_missing: boolean, items: ChecklistItem[],
- *   documents: import('./documents').AkteDocument[], todo: import('./documents').AkteDocument[]}>}
+ *   documents: import('./documents').AkteDocument[], todo: import('./documents').AkteDocument[],
+ *   deadlines: import('./deadlines').Deadline[]}>} deadlines: overdue or coming up, of every year
  */
 export const getDashboard = (year) => request(`/dashboard?year=${year}`)

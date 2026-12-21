@@ -121,6 +121,12 @@ Documents and notes added before the chat search existed can be indexed once wit
 uv run --env-file .env python -m wohnungsakte.rag --backfill
 ```
 
+## Deadlines and year folder
+
+**Fristen** (`/app/fristen`) shows the dates of a tax year, marks what is overdue and adds reminders to
+Google Calendar (or .ics), 2 months and 1 month before. They repeat every year, so you add them once. "Jahresordner" is a ZIP with the receipts, entries, forms and an overview of the year (only on the
+computer the app runs on, not encrypted).
+
 ## Backup
 
 Menu (top right) → "Backup herunterladen", on the computer the app runs on. The ZIP holds the whole data folder and how to

@@ -62,7 +62,7 @@ def facts(p: Profile, year: int) -> dict[str, bool]:
         "auction": p.auction,
         "employed": year in p.employed_years,
         # Familienbonus Plus: child under 18 at some point in the year
-        "has_children": any(0 <= year - b < 18 for b in p.children_birth_years),
+        "has_children": any(0 <= year - b <= 18 for b in p.children_birth_years),
     }
 
 

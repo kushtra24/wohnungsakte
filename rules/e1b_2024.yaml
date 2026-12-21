@@ -1,0 +1,74 @@
+# Beilage E1b 2024 (Vermietung und Verpachtung): one flat, rented out by its owner, no VAT option.
+# Same keys as rules/e1_2024.yaml (see there for what each key means): answers are shared, e.g. person.* and vuv.*.
+# Left out: Vermietungsgemeinschaft (E6b), Fruchtgenuss, Altvermögen, Verteilung nach § 28 Abs. 2-4,
+# Übertragung/Beendigung, Öko-Zuschlag, degressive AfA, Doppelbesteuerung.
+form: E1b
+year: 2024
+title: Beilage E1b 2024 (Vermietung und Verpachtung)
+pdf_title_contains: "E1b"
+source: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E1b
+# Erläuterungen 18 and 20 on page 4 of the form: AfA for buildings acquired after 30.6.2020 (beschleunigte
+# Gebäudeabschreibung) goes in KZ 9135, any other AfA in KZ 9500. Cut-off date: rules/afa.yaml accelerated.
+afa_kz_source: https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=E1b
+fixed:
+  CheckboxFA: "1"      # An das Finanzamt Österreich
+  Checkbox20a: "1"     # Bebautes Grundstück (Wohnung)
+  Checkbox21a_1: "1"   # Vermieter ist (zivilrechtlicher) Eigentümer
+  Checkbox22a: "1"     # USt-Bruttosystem: no VAT option (Kleinunternehmer), amounts incl. USt
+
+fields:
+  # --- Kopf (same answers as in the E1) ---
+  - {key: person.steuernummer, section: Kopf, label: Steuernummer, pdf: [Zahl03, Zahl02_1, Zahl02_2], split: [2, 3, 4],
+     type: digits, digits: 9, private: true, ask: "Deine Steuernummer (9 Ziffern, z.B. 12 345/6789)"}
+  - {key: person.svnr, section: Kopf, label: Sozialversicherungsnummer, pdf: Zahl07_01, type: digits, digits: 10,
+     private: true, required: true}
+  - {key: person.nachname, section: Kopf, label: Familien- oder Nachname, pdf: Text06, type: text, required: true}
+  - {key: person.vorname, section: Kopf, label: Vorname, pdf: Text06a, type: text, required: true}
+  - {key: person.titel, section: Kopf, label: Titel, pdf: Text06b, type: text}
+
+  # --- Grundstück: the rented flat ---
+  - {key: objekt.plz, section: Vermietete Wohnung, label: Postleitzahl, pdf: Text26_01, type: text, required: true}
+  - {key: objekt.ort, section: Vermietete Wohnung, label: Ort, pdf: Text26_02, type: text, required: true}
+  - {key: objekt.strasse, section: Vermietete Wohnung, label: "Straße, Platz", pdf: Text26_03, type: text, required: true}
+  - {key: objekt.hausnummer, section: Vermietete Wohnung, label: Hausnummer, pdf: Text26_04, type: text, required: true}
+  - {key: objekt.stiege, section: Vermietete Wohnung, label: Stiege, pdf: Text26_05, type: text}
+  - {key: objekt.tuer, section: Vermietete Wohnung, label: Türnummer, pdf: Text26_06, type: text}
+  - {key: objekt.ewaz, section: Vermietete Wohnung, label: Einheitswert-Aktenzeichen (EWAZ), pdf: Text26_08, type: text,
+     hint: "Steht auf dem Grundsteuerbescheid oder Einheitswertbescheid (z.B. 01 234-5-0678/9). Leer lassen, wenn unbekannt."}
+
+  # --- Erstmalige Vermietung: Anschaffungskosten (only in the year the rental starts) ---
+  - {key: vuv.neuvermoegen, section: "Erstmalige Vermietung", label: "Objekt nach dem 31.03.2012 entgeltlich erworben",
+     pdf: Checkbox39a, type: choice, choices: {"1": ja}, const: "1", when: {first_rental_year: true},
+     hint: "Gekauft bzw. ersteigert: die AfA rechnet von deinen eigenen Anschaffungskosten."}
+  - {key: vuv.ak_gesamt, section: "Erstmalige Vermietung", label: "Gesamte Anschaffungskosten (Grund und Boden und Gebäude)",
+     kz: "9409", pdf: Zahl39a, type: eur, computed: ak_total, when: {first_rental_year: true}}
+  - {key: vuv.gebaeudeanteil, section: "Erstmalige Vermietung", label: "Gebäudeanteil laut Grundanteilverordnung",
+     pdf: Checkbox29x1, type: choice, choices: {"1": "60 %", "2": "70 %", "3": "80 %"}, computed: building_pct,
+     when: {first_rental_year: true}}
+  - {key: vuv.gebaeudeanteil_anders, section: "Erstmalige Vermietung", label: "Gebäudeanteil, anderes Aufteilungsverhältnis (%)",
+     pdf: Zahl28xxx, type: count, computed: building_pct_other, when: {first_rental_year: true}}
+  - {key: vuv.ak_gebaeude, section: "Erstmalige Vermietung", label: "Davon Gebäude (ohne Grundanteil)", kz: "9410",
+     pdf: Zahl40, type: eur, computed: ak_building, when: {first_rental_year: true}}
+
+  # --- Ermittlung der Einkünfte ---
+  - {key: vuv.einnahmen, section: Einnahmen und Werbungskosten, label: Einnahmen, kz: "9460", pdf: Zahl49a, type: eur,
+     per_year: true, required: true,
+     ask: "Mieteinnahmen des Jahres gesamt: Miete plus vom Mieter bezahlte Betriebskosten, ohne Kaution",
+     hint: "Was im Jahr tatsächlich auf dem Konto eingegangen ist (Zuflussprinzip), inkl. USt."}
+  - {key: vuv.afa_9500, section: Einnahmen und Werbungskosten, label: "AfA (nicht beschleunigt)", kz: "9500", pdf: Zahl54,
+     type: eur, computed: afa_9500}
+  - {key: vuv.afa_9135, section: Einnahmen und Werbungskosten, label: "Beschleunigte Gebäudeabschreibung", kz: "9135",
+     pdf: ZahlKZ9135, type: eur, computed: afa_9135,
+     hint: "Gebäude nach dem 30.6.2020 angeschafft: die ganze AfA des Jahres steht hier, nicht in KZ 9500."}
+  - {key: vuv.zinsen, section: Einnahmen und Werbungskosten, label: Fremdfinanzierungskosten, kz: "9510", pdf: Zahl55,
+     type: eur, per_year: true, hint: "Kreditzinsen und Kreditgebühren, keine Tilgung. Leer lassen ohne Kredit."}
+  - {key: vuv.instandhaltung, section: Einnahmen und Werbungskosten, label: Sofort abgesetzte Instandhaltung/Instandsetzung,
+     kz: "9520", pdf: Zahl56, type: eur, per_year: true,
+     hint: "Reparaturen in der Wohnung, die du selbst bezahlt hast. Leer lassen, wenn keine."}
+  - {key: vuv.werbungskosten, section: Einnahmen und Werbungskosten, label: Übrige Werbungskosten, kz: "9530", pdf: Zahl57,
+     type: eur, per_year: true, required: true,
+     ask: "Übrige Kosten der Wohnung im Jahr: Betriebskosten, Lift, Verwaltungshonorar, Grundsteuer, Versicherung, Inserate …",
+     hint: "Gezahlt im Jahr, brutto inkl. USt. Ohne AfA, Zinsen, Reparaturen (eigene Zeilen) und ohne Rücklage (meist erst bei Verwendung absetzbar, bitte prüfen). 0 eintragen, wenn keine."}
+  - {key: vuv.wk_summe, section: Ergebnis, label: Summe Werbungskosten, pdf: Zahl57_01, type: eur, computed: wk_total}
+  - {key: vuv.ergebnis, section: Ergebnis, label: "Einnahmenüberschuss bzw. Verlust (kommt in die E1, KZ 370)", pdf: Zahl58,
+     type: eur, computed: vuv_result, hint: "Einnahmen minus Werbungskosten; ein Verlust ist negativ."}

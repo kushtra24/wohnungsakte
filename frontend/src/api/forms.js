@@ -15,6 +15,7 @@ import { request } from './client'
  * @property {boolean} readonly calculated by the app
  * @property {string} origin where a calculated value comes from, or what is missing for it
  * @property {string} value as it is edited
+ * @property {boolean} helper not on the official form, only helps to fill it
  * @property {string|null} booked sum of the entries in Einnahmen & Ausgaben
  * @property {string} shown as it is read and copied
  *

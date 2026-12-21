@@ -22,6 +22,9 @@ export const formatDateTime = (iso) => dateTime.format(new Date(iso))
 export const formatDate = (iso) =>
   new Date(iso).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit', year: 'numeric' })
 
+/** "2026-06-30" -> "30.06." */
+export const formatDayMonth = (iso) => new Date(iso).toLocaleDateString('de-AT', { day: '2-digit', month: '2-digit' })
+
 /** "2026-01-02T03:04:05" -> "02.01.2026", or "Heute" */
 export function formatDay(iso) {
   const day = new Date(iso)

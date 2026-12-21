@@ -16,7 +16,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
-from . import backup, bank, bookings, e1, evaluation, intake, notes, overview, store
+from . import backup, bank, bookings, deadlines, e1, evaluation, intake, notes, overview, store, year_folder
 from .checkliste import Profile, checklist, document_types
 
 app = FastAPI(title="Woonaktis")
@@ -329,7 +329,7 @@ def _doc_json(d, titles: dict[str, str]) -> dict:
 def api_dashboard(year: int = date.today().year):
     profile = _profile()
     if profile is None:
-        return {"year": year, "profile_missing": True, "items": [], "documents": [], "todo": []}
+        return {"year": year, "profile_missing": True, "items": [], "documents": [], "todo": [], "deadlines": []}
     items = checklist(profile, year)
     docs = store.all_documents(db)
     done = store.ticked(items, docs, year)
@@ -341,6 +341,7 @@ def api_dashboard(year: int = date.today().year):
                   for i in items],
         "documents": list(out.values()),
         "todo": [out[d["id"]] for ds in store.todo(docs).values() for d in ds],
+        "deadlines": deadlines.urgent(db, profile),  # of every year, not only the one shown
     }
 
 
@@ -502,6 +503,7 @@ def api_form(form: TaxForm, year: int = date.today().year - 1):
             "kz": r.get("kz"), "hint": r.get("hint"), "required": r.get("required", False),
             "choices": [{"value": v, "label": t} for v, t in r["choices"].items()] if choice else [],
             "only_if": r.get("only_if", {}), "applies": r["applies"],
+            "helper": r.get("helper", False),  # not on the official form
             "readonly": "computed" in r or "const" in r, "origin": r["origin"],
             "value": r["value"] if choice else r["shown"],  # as it is edited
             "shown": r["shown"],                            # as it is read and copied
@@ -643,6 +645,60 @@ def api_bank_import(year: int, body: ImportBody):
 
 def _is_local(request: Request) -> bool:
     return request.client is not None and request.client.host in ("127.0.0.1", "::1")
+
+
+@app.get("/api/deadlines")
+def api_deadlines(request: Request, year: int = date.today().year):
+    profile = _profile()
+    return {"year": year, "profile_missing": profile is None, "folder_allowed": _is_local(request),
+            "prepayments": bool(store.answers(db, year).get(deadlines.PREPAYMENTS)),
+            "reminders": deadlines.reminders(db, profile) if profile else [],  # the same for every year
+            "deadlines": deadlines.of_year(db, profile, year) if profile else []}
+
+
+class TickBody(BaseModel):
+    done: bool
+
+
+# Both answer with the updated page.
+
+@app.post("/api/deadlines/prepayments")
+def api_prepayments(request: Request, year: int, body: TickBody):
+    """Whether the user pays income tax in advance, for every year."""
+    store.save_answer(db, deadlines.PREPAYMENTS, 0, "1" if body.done else "")
+    return api_deadlines(request, year)
+
+
+@app.post("/api/deadlines/{deadline_id}")
+def api_tick_deadline(request: Request, deadline_id: str, year: int, body: TickBody):
+    try:
+        deadlines.tick(db, deadline_id, year, body.done)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from None
+    return api_deadlines(request, year)
+
+
+def _need_profile() -> Profile:
+    if (profile := _profile()) is None:
+        raise HTTPException(404, "Kein Profil gefunden")
+    return profile
+
+
+@app.get("/api/deadlines/calendar")
+def api_calendar():
+    text = deadlines.calendar(deadlines.reminders(db, _need_profile()))
+    return Response(text, media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="woonaktis-fristen.ics"'})
+
+
+@app.get("/api/year-folder")
+def api_year_folder(request: Request, year: int):
+    """Receipts, entries and forms of a year as a ZIP. Only on the computer itself, like the backup."""
+    if not _is_local(request):
+        raise HTTPException(403, "Den Jahresordner gibt es nur am Computer, auf dem die App läuft")
+    path = year_folder.create(db, _need_profile(), year)
+    return FileResponse(path, filename=f"woonaktis-jahresordner-{year}.zip", media_type="application/zip",
+                        headers={"Cache-Control": "no-store"}, background=BackgroundTask(path.unlink, missing_ok=True))
 
 
 @app.get("/api/backup/info")

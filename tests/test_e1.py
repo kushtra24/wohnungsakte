@@ -22,16 +22,29 @@ def db(tmp_path, monkeypatch):
     return store.connect()
 
 
+@pytest.mark.parametrize("year", e1.years())
 @pytest.mark.parametrize("form", e1.FORMS)
-def test_every_field_is_complete(form):
-    s = e1.spec(2025, form)
+def test_every_field_is_complete(form, year):
+    s = e1.spec(year, form)
+    assert s["year"] == year and str(year) in s["title"]
     assert all(v.startswith("https://") for k, v in s.items() if k.endswith("source"))
     for f in s["fields"]:
         assert {"key", "section", "label", "type"} <= f.keys(), f
-        assert "pdf" in f or "computed" in f, f
+        assert "pdf" in f or "computed" in f or f.get("helper"), f
         if f["type"] == "choice":
             assert f["choices"]
     assert len({f["key"] for f in s["fields"]}) == len(s["fields"])
+
+
+@pytest.mark.parametrize("form", e1.FORMS)
+def test_2024_has_the_same_fields_as_2025(form):
+    """The 2024 forms only number points 13-17 differently (checked against the official PDFs)."""
+    def keys(year):
+        return [(f["key"], f.get("pdf"), f.get("kz"), f["type"]) for f in e1.spec(year, form)["fields"]]
+    assert keys(2024) == keys(2025)
+    if form == "e1":
+        assert e1.spec(2024)["familie"]["avab"] == [572, 774, 255]
+        assert [f["label"] for f in e1.spec(2024)["fields"] if f.get("kz") == "370"] == ["18.1 Ergebnis aus der Beilage E1b"]
 
 
 def test_input_is_checked_and_normalised():

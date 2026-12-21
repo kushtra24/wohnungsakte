@@ -5,7 +5,7 @@ import BaseSectionHeading from '@/components/base/BaseSectionHeading.vue'
 import CopyRow from '../components/CopyRow.vue'
 
 const props = defineProps({ sections: { type: Array, required: true } })
-const fields = computed(() => props.sections.flatMap((s) => s.fields).filter((f) => f.applies && f.shown))
+const fields = computed(() => props.sections.flatMap((s) => s.fields).filter((f) => f.applies && f.shown && !f.helper))
 </script>
 
 <template>

@@ -16,6 +16,9 @@ defineEmits(['change'])
 <template>
   <BaseCard as="section" class="flex flex-col gap-4 p-4 sm:p-6">
     <BaseSectionHeading :title="title" />
+    <p v-if="fields.some((f) => f.helper)" class="text-body text-on-surface-variant">
+      Hilfe der App, steht so nicht im Formular. Die Ergebnisse erscheinen nach dem Speichern.
+    </p>
     <template v-for="field in fields" :key="field.key">
       <ComputedField v-if="field.readonly" :field="field" />
       <AnswerField

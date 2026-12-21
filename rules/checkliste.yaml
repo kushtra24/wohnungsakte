@@ -79,12 +79,15 @@
     need: "Der Familienbonus Plus senkt deine Steuer direkt. Beantrage ihn hier auch dann, wenn ihn der Arbeitgeber schon berücksichtigt hat, sonst droht eine Nachzahlung."
     where:
       - "In FinanzOnline bei der Erklärung die Angaben je Kind ausfüllen."
+      - "Seite E1, Abschnitt „Kinder“: Dort rechnet die App aus, wie viel euch zusteht und was du ankreuzt."
+      - "Was der Arbeitgeber schon berücksichtigt hat, steht am Jahreslohnzettel (L16). Jeder Elternteil sieht nur den eigenen in FinanzOnline."
       - "Auf Papier: L1k beim BMF herunterladen und der E1 beilegen."
     tip: "Die L1k-bF ist für Jahre, in denen sich etwas geändert hat, z.B. Trennung, Heirat oder nicht voll bezahlter Unterhalt."
     links:
       - {label: "Familienbonus Plus (BMF)", url: "https://www.bmf.gv.at/themen/steuern/arbeitnehmerveranlagung/steuertarif-steuerabsetzbetraege/familienbonus-plus.html"}
       - {label: "Formular L1k (BMF)", url: "https://service.bmf.gv.at/service/anwend/formulare/show_mast.asp?s=L1k"}
       - {label: "FinanzOnline", url: "https://finanzonline.bmf.gv.at"}
+    page: e1
 
 - id: kaufvertrag
   title: Kaufvertrag

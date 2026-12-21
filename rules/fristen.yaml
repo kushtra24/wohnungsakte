@@ -1,0 +1,108 @@
+# Dates of a tax year, shown on the page "Fristen" and exported to the calendar.
+#
+# date      [month, day] in the tax year + `plus` years; day 0 = last day of the month
+# shift     true: on a weekend, holiday, Good Friday or 24 December the next working day counts
+#           (§ 108 Abs. 3 and § 210 Abs. 3 BAO)
+# todo      true: the user has to do something and ticks it off; otherwise it is only a date to know
+# document  checklist item that ticks it off by itself once a confirmed document is there
+# when      facts of checkliste.py
+# calendar  title of the calendar entries: they repeat every year, so no year in it. Left out: not in the calendar
+# remind    months before the date that get an entry of their own; the day itself always gets one in the file
+# group     prepayment: only shown to people who got such a notice (Vorauszahlungsbescheid)
+shift_source: https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10003940&Paragraf=108
+deadlines:
+  - id: vorauszahlung_1
+    title: 1. Einkommensteuer-Vorauszahlung
+    calendar: 1. Einkommensteuer-Vorauszahlung fällig
+    remind: [1]
+    why: Ein Viertel des Betrags aus deinem Vorauszahlungsbescheid.
+    date: [2, 15]
+    plus: 0
+    shift: true
+    todo: true
+    group: prepayment
+    source: &est45 https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=45
+  - id: vorauszahlung_2
+    title: 2. Einkommensteuer-Vorauszahlung
+    calendar: 2. Einkommensteuer-Vorauszahlung fällig
+    remind: [1]
+    why: Ein Viertel des Betrags aus deinem Vorauszahlungsbescheid.
+    date: [5, 15]
+    plus: 0
+    shift: true
+    todo: true
+    group: prepayment
+    source: *est45
+  - id: vorauszahlung_3
+    title: 3. Einkommensteuer-Vorauszahlung
+    calendar: 3. Einkommensteuer-Vorauszahlung fällig
+    remind: [1]
+    why: Ein Viertel des Betrags aus deinem Vorauszahlungsbescheid.
+    date: [8, 15]
+    plus: 0
+    shift: true
+    todo: true
+    group: prepayment
+    source: *est45
+  - id: vorauszahlung_4
+    title: 4. Einkommensteuer-Vorauszahlung
+    calendar: 4. Einkommensteuer-Vorauszahlung fällig
+    remind: [1]
+    why: Ein Viertel des Betrags aus deinem Vorauszahlungsbescheid.
+    date: [11, 15]
+    plus: 0
+    shift: true
+    todo: true
+    group: prepayment
+    source: *est45
+  - id: zahlungen
+    title: Letzter Tag für Zahlungen, die für {year} zählen
+    calendar: Letzter Tag, um Kosten der Wohnung noch heuer zu zahlen
+    remind: [2, 1]
+    why: Es zählt der Tag der Zahlung. Was du später zahlst, gehört in der Regel ins nächste Steuerjahr.
+    date: [12, 31]
+    plus: 0
+    source: https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10004570&Paragraf=19
+  - id: lohnzettel
+    title: Lohnzettel {year} sollte beim Finanzamt sein
+    calendar: Lohnzettel in FinanzOnline prüfen
+    remind: []
+    why: Dein Arbeitgeber schickt ihn elektronisch bis Ende Februar. Prüfe in FinanzOnline, ob er da ist, bevor du die E1 abgibst.
+    date: [2, 0]
+    plus: 1
+    when: {employed: true}
+    source: https://www.usp.gv.at/themen/mitarbeiter-und-gesundheit/entgelt/uebermittlung-der-jahreslohnzettel-an-das-finanzamt.html
+  - id: e1
+    title: E1 und E1b {year} abgeben
+    calendar: Letzter Tag für die Abgabe von E1 und E1b fürs Vorjahr
+    remind: [2, 1]
+    why: Über FinanzOnline bis Ende Juni, auf Papier schon bis Ende April. Mit Fristverlängerung oder Steuerberatung gilt deren Datum.
+    date: [6, 30]
+    plus: 1
+    shift: true
+    todo: true
+    source: https://www.bmf.gv.at/themen/steuern/fristen-verfahren/fristen-faelligkeiten.html
+  - id: hv_abrechnung
+    title: Abrechnung {year} der Hausverwaltung muss da sein
+    calendar: Abrechnung der Hausverwaltung fürs Vorjahr muss da sein
+    remind: []
+    why: Sie muss sie dir innerhalb von sechs Monaten schicken (bei Abrechnung nach Kalenderjahr). Fehlt sie, frag schriftlich nach.
+    date: [6, 30]
+    plus: 1
+    todo: true
+    document: betriebskostenabrechnung
+    source: https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20001921&Paragraf=34
+  - id: zinsen
+    title: Ab jetzt können Zinsen auf eine Nachzahlung für {year} anfallen
+    calendar: Zinsen auf eine Steuernachzahlung fürs Vorjahr beginnen
+    remind: [1]
+    why: Sie laufen ab 1. Oktober, bis der Steuerbescheid da ist. Eine freiwillige Anzahlung vorher verhindert das.
+    date: [10, 1]
+    plus: 1
+    source: https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10003940&Paragraf=205
+  - id: aufbewahren
+    title: Belege von {year} mindestens bis heute aufheben
+    why: Sieben Jahre ab Jahresende, bei einem laufenden Verfahren länger. Kaufvertrag und Kaufnebenkosten behältst du besser, solange du die AfA absetzt.
+    date: [12, 31]
+    plus: 7
+    source: https://www.ris.bka.gv.at/NormDokument.wxe?Abfrage=Bundesnormen&Gesetzesnummer=10003940&Paragraf=132

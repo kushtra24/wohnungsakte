@@ -32,6 +32,12 @@ const router = createRouter({
       meta: { title: 'AfA', year: true },
     },
     {
+      path: '/fristen',
+      name: 'deadlines',
+      component: () => import('@/pages/deadlines/DeadlinesPage.vue'),
+      meta: { title: 'Fristen', year: true },
+    },
+    {
       path: '/e1',
       name: 'e1',
       component: () => import('@/pages/tax-form/E1Page.vue'),

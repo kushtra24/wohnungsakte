@@ -3,6 +3,7 @@ export const navItems = [
   { label: 'Checkliste', icon: 'checklist', to: { name: 'dashboard' } },
   { label: 'Buchungen', icon: 'payments', to: { name: 'bookings' } },
   { label: 'AfA', icon: 'calculate', to: { name: 'afa' } },
+  { label: 'Fristen', icon: 'event', to: { name: 'deadlines' } },
   { label: 'Chat', icon: 'chat', to: { name: 'chat' } },
 ]
 
